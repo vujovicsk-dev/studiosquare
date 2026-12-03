@@ -255,18 +255,44 @@
         </div>
 
         <sc-if value="{{ o.hasItems }}" hint-placeholder-val="{{ false }}">
-          <div style="display:flex;flex-direction:column;gap:8px">
+          <div style="display:flex;flex-direction:column;gap:12px">
+            <span style="font-size:12px;color:#6b8589">{{ o.itemsHeading }}</span>
             <sc-for list="{{ o.items }}" as="it" hint-placeholder-count="2">
-              <div style="display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:16px;background:#fff;border:1px solid #d6e8e8">
+              <section aria-label="{{ it.title }}" style="display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-radius:18px;background:#fff;border:1px solid #d6e8e8;border-left:5px solid #48D1CC">
                 <div style="display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 12px">
-                  <span style="font-size:15px;font-weight:700">{{ it.title }}</span>
-                  <span style="font-size:15px;font-weight:700;white-space:nowrap">{{ it.lineLabel }}</span>
+                  <div style="display:flex;flex-direction:column;gap:2px;min-width:0">
+                    <span style="font-size:12px;font-weight:700;color:#0a6b6b">{{ it.badge }}</span>
+                    <span style="font-size:17px;font-weight:700;line-height:1.3">{{ it.name }}</span>
+                  </div>
+                  <span style="font-family:var(--font-heading);font-size:18px;font-weight:700;white-space:nowrap">{{ it.lineLabel }}</span>
                 </div>
-                <span style="font-size:14px;color:#3d5a5e">{{ it.detail }}</span>
-                <sc-if value="{{ it.hasText }}" hint-placeholder-val="{{ false }}">
-                  <span style="align-self:flex-start;padding:6px 12px;border-radius:12px;background:#fde8c9;font-size:14px;font-weight:600;color:#15262a">{{ it.textLabel }}</span>
+                <div style="display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:#3d5a5e">
+                  <span>Količina: <b style="color:#15262a">{{ it.qtyLabel }}</b></span>
+                  <span>Cena: <b style="color:#15262a">{{ it.unitLabel }}</b></span>
+                  <span>Fotografije: <b style="color:#15262a">{{ it.photosLabel }}</b></span>
+                </div>
+                <sc-if value="{{ it.isMug }}" hint-placeholder-val="{{ false }}">
+                  <div style="display:flex;flex-direction:column;gap:2px;padding:10px 14px;border-radius:14px;background:#fde8c9">
+                    <span style="font-size:12px;color:#6b5a3d">Tekst za personalizaciju</span>
+                    <span style="font-size:15px;font-weight:600;color:#15262a">{{ it.textValue }}</span>
+                  </div>
                 </sc-if>
-              </div>
+                <sc-if value="{{ it.showThumbs }}" hint-placeholder-val="{{ false }}">
+                  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px">
+                    <sc-for list="{{ it.photos }}" as="ph" hint-placeholder-count="3">
+                      <a href="{{ ph.url }}" download="{{ ph.name }}" title="{{ ph.title }}" style="display:flex;flex-direction:column;gap:6px;text-decoration:none;color:#3d5a5e">
+                        <span style="{{ ph.thumbStyle }}">
+                          <span style="{{ ph.copiesStyle }}">{{ ph.copiesLabel }}</span>
+                        </span>
+                        <span style="font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ ph.label }}</span>
+                      </a>
+                    </sc-for>
+                  </div>
+                </sc-if>
+                <sc-if value="{{ it.showPhotoHint }}" hint-placeholder-val="{{ false }}">
+                  <span style="font-size:12px;color:#6b8589">{{ it.photoHint }}</span>
+                </sc-if>
+              </section>
             </sc-for>
           </div>
         </sc-if>
@@ -801,6 +827,21 @@ class Component extends DCLogic {
     return groups.filter(g => g.photos.length).concat(rest.photos.length ? [rest] : []);
   }
 
+  /* Photos of a cart order, one list per product (same order as items),
+     plus anything that matches no product. */
+  photoSplit(order, list) {
+    const items = this.itemsOf(order) || [];
+    const owner = {};
+    items.forEach((it, k) => (it.photos || []).forEach(p => { owner[p.photo_no] = k; }));
+    const byItem = items.map(() => []);
+    const rest = [];
+    list.forEach(p => {
+      const k = owner[this.photoNo(p.name)];
+      (k === undefined ? rest : byItem[k]).push(p);
+    });
+    return { byItem: byItem, rest: rest };
+  }
+
   itemTitle(it, k) {
     return (it.n || k + 1) + ". " + (it.title || "Proizvod");
   }
@@ -1025,6 +1066,17 @@ class Component extends DCLogic {
         const items = this.itemsOf(o);
         const isOpen = !!s.open[o.id];
         const list = s.photos[o.id];
+        const thumb = (p, i) => ({
+          name: p.name, url: p.download || p.url,
+          label: "Fotografija " + (i + 1) + " — ×" + (p.copies || 1),
+          title: p.name + " — " + (p.copies || 1) + " kom",
+          copiesLabel: "×" + (p.copies || 1),
+          copiesStyle: "position:absolute;right:6px;bottom:6px;padding:2px 8px;border-radius:999px;" +
+            "background:rgba(8,69,74,.82);color:#fff;font-size:11px;font-weight:700;line-height:1.5",
+          thumbStyle: "position:relative;display:block;width:100%;" + THUMB_RATIO + "border-radius:12px;background:#e6f7f7 center/cover no-repeat url('" + p.url + "')"
+        });
+        const indexed = (list || []).map((p, i) => Object.assign({}, p, { _i: i }));
+        const split = items && list ? this.photoSplit(o, indexed) : null;
         const next = [{
           label: isOpen ? "Sakrij fotografije" : "Preuzmi fotografije",
           run: () => this.togglePhotos(o),
@@ -1061,19 +1113,29 @@ class Component extends DCLogic {
           formatTitle: items ? "Proizvodi" : "Format",
           formatValue: items ? this.plural(items.length, "proizvod", "proizvoda", "proizvoda") : o.photo_format,
           hasItems: !!items,
+          itemsHeading: items ? "Proizvodi u porudžbini (" + items.length + ")" : "",
           items: (items || []).map((it, k) => {
             const nPh = (it.photos || []).length;
             const isMug = it.product === "solja";
-            const parts = [this.plural(Number(it.qty) || 0, "komad", "komada", "komada") + " × " + this.dinars(Number(it.unit) || 0) + (it.bulk ? " (akcija 100+)" : "")];
-            if (isMug && it.mug_mode === "tekst") parts.push("bez fotografije — samo tekst");
-            else parts.push(this.plural(nPh, "fotografija", "fotografije", "fotografija"));
+            const textOnly = isMug && it.mug_mode === "tekst";
+            const mine = split ? split.byItem[k] : [];
             return {
               key: o.id + "-" + k,
+              badge: "Proizvod " + (k + 1) + " od " + items.length,
+              name: it.title || "Proizvod",
               title: this.itemTitle(it, k),
               lineLabel: this.dinars(Number(it.line) || 0),
-              detail: parts.join(" · "),
-              hasText: isMug && !!it.mug_text,
-              textLabel: "Tekst na šolji: „" + (it.mug_text || "") + "“"
+              qtyLabel: (Number(it.qty) || 0) + " kom",
+              unitLabel: this.dinars(Number(it.unit) || 0) + " / kom" + (it.bulk ? " (akcija 100+)" : ""),
+              photosLabel: textOnly ? "bez fotografije — samo tekst" : String(nPh),
+              isMug: isMug,
+              textValue: it.mug_text ? "„" + it.mug_text + "“" : "— bez teksta —",
+              showThumbs: isOpen && mine.length > 0,
+              photos: mine.map(p => thumb(p, p._i)),
+              showPhotoHint: nPh > 0 && !(isOpen && mine.length),
+              photoHint: !isOpen
+                ? "Fotografije se prikazuju posle klika na „Preuzmi fotografije“."
+                : !list ? "Učitavanje fotografija…" : "Fotografije za ovaj proizvod nisu pronađene."
             };
           }),
           copiesLabel: this.plural(o.copies_total, "komad", "komada", "komada"),
@@ -1090,22 +1152,16 @@ class Component extends DCLogic {
           steps: steps,
           askDelete: () => this.setState({ confirm: o }),
           photosOpen: isOpen,
-          photoGroups: this.groupPhotos(o, (list || []).map((p, i) => Object.assign({}, p, { _i: i }))).map((g, gi) => ({
+          /* Old orders: all photos here, as before. Cart orders: photos sit in
+             their product sections above; only unmatched ones are listed here. */
+          photoGroups: (items
+            ? (split && split.rest.length ? [{ title: "Ostale fotografije", photos: split.rest }] : [])
+            : [{ title: "", photos: indexed }]
+          ).map((g, gi) => ({
             key: o.id + "-g" + gi,
-            title: g.title + (items ? " · " + this.plural(g.photos.length, "fotografija", "fotografije", "fotografija") : ""),
-            hasTitle: !!items,
-            photos: g.photos.map(p => {
-              const i = p._i;
-              return {
-            name: p.name, url: p.download || p.url,
-            label: "Fotografija " + (i + 1) + " — ×" + (p.copies || 1),
-            title: p.name + " — " + (p.copies || 1) + " kom",
-            copiesLabel: "×" + (p.copies || 1),
-            copiesStyle: "position:absolute;right:6px;bottom:6px;padding:2px 8px;border-radius:999px;" +
-              "background:rgba(8,69,74,.82);color:#fff;font-size:11px;font-weight:700;line-height:1.5",
-            thumbStyle: "position:relative;display:block;width:100%;" + THUMB_RATIO + "border-radius:12px;background:#e6f7f7 center/cover no-repeat url('" + p.url + "')"
-              };
-            })
+            title: g.title,
+            hasTitle: !!g.title,
+            photos: g.photos.map(p => thumb(p, p._i))
           })),
           photos: (list || []).map((p, i) => ({
             name: p.name, url: p.download || p.url,
