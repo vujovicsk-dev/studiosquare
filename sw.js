@@ -1,7 +1,7 @@
 try { importScripts('./supabase.js'); } catch (e) {}
 const SB = self.SS_SUPABASE || {};
 
-const CACHE = 'studio-square-v161';
+const CACHE = 'studio-square-v162';
 const CORE = [
   './',
   './index.html',

@@ -240,8 +240,8 @@
             <a href="{{ o.telHref }}" style="font-size:15px;text-decoration:none">{{ o.phone }}</a>
           </div>
           <div style="display:flex;flex-direction:column">
-            <span style="font-size:12px;color:#6b8589">Format</span>
-            <span style="font-size:15px;font-weight:600">{{ o.photo_format }}</span>
+            <span style="font-size:12px;color:#6b8589">{{ o.formatTitle }}</span>
+            <span style="font-size:15px;font-weight:600">{{ o.formatValue }}</span>
             <span style="font-size:15px">{{ o.photosLabel }} · ukupno {{ o.copiesLabel }}</span>
           </div>
           <div style="display:flex;flex-direction:column">
@@ -253,6 +253,23 @@
             <span style="font-family:var(--font-heading);font-size:20px;font-weight:700">{{ o.totalLabel }}</span>
           </div>
         </div>
+
+        <sc-if value="{{ o.hasItems }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <sc-for list="{{ o.items }}" as="it" hint-placeholder-count="2">
+              <div style="display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:16px;background:#fff;border:1px solid #d6e8e8">
+                <div style="display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 12px">
+                  <span style="font-size:15px;font-weight:700">{{ it.title }}</span>
+                  <span style="font-size:15px;font-weight:700;white-space:nowrap">{{ it.lineLabel }}</span>
+                </div>
+                <span style="font-size:14px;color:#3d5a5e">{{ it.detail }}</span>
+                <sc-if value="{{ it.hasText }}" hint-placeholder-val="{{ false }}">
+                  <span style="align-self:flex-start;padding:6px 12px;border-radius:12px;background:#fde8c9;font-size:14px;font-weight:600;color:#15262a">{{ it.textLabel }}</span>
+                </sc-if>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
 
         <sc-if value="{{ o.hasNote }}" hint-placeholder-val="{{ false }}">
           <p style="margin:0;padding:10px 14px;border-radius:14px;background:#e6f7f7;font-size:14px;line-height:1.5;color:#3d5a5e">{{ o.note }}</p>
@@ -267,16 +284,23 @@
                 <button type="button" onClick="{{ o.downloadAll }}" style="padding:9px 16px;border:1px solid #d6e8e8;border-radius:999px;background:#fff;color:#3d5a5e;font-size:14px;font-weight:600;cursor:pointer">{{ o.zipLabel }}</button>
               </div>
             </div>
-            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px">
-              <sc-for list="{{ o.photos }}" as="ph" hint-placeholder-count="4">
-                <a href="{{ ph.url }}" download="{{ ph.name }}" title="{{ ph.title }}" style="display:flex;flex-direction:column;gap:6px;text-decoration:none;color:#3d5a5e">
-                  <span style="{{ ph.thumbStyle }}">
-                    <span style="{{ ph.copiesStyle }}">{{ ph.copiesLabel }}</span>
-                  </span>
-                  <span style="font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ ph.label }}</span>
-                </a>
-              </sc-for>
-            </div>
+            <sc-for list="{{ o.photoGroups }}" as="g" hint-placeholder-count="1">
+              <div style="display:flex;flex-direction:column;gap:8px">
+                <sc-if value="{{ g.hasTitle }}" hint-placeholder-val="{{ false }}">
+                  <span style="font-size:13px;font-weight:700;color:#0a6b6b">{{ g.title }}</span>
+                </sc-if>
+                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px">
+                  <sc-for list="{{ g.photos }}" as="ph" hint-placeholder-count="4">
+                    <a href="{{ ph.url }}" download="{{ ph.name }}" title="{{ ph.title }}" style="display:flex;flex-direction:column;gap:6px;text-decoration:none;color:#3d5a5e">
+                      <span style="{{ ph.thumbStyle }}">
+                        <span style="{{ ph.copiesStyle }}">{{ ph.copiesLabel }}</span>
+                      </span>
+                      <span style="font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ ph.label }}</span>
+                    </a>
+                  </sc-for>
+                </div>
+              </div>
+            </sc-for>
             <span style="font-size:12px;color:#6b8589">{{ o.photosHint }}</span>
           </div>
         </sc-if>
@@ -669,26 +693,36 @@ class Component extends DCLogic {
         return n;
       };
       const seen = {};
+      /* Multi-product orders: one folder per product inside the ZIP. */
+      const dirOf = {};
+      const items = this.itemsOf(order);
+      if (items) {
+        this.groupPhotos(order, list).forEach(g => {
+          const dir = this.folderName(g.title) + "/";
+          g.photos.forEach(p => { dirOf[p.name] = dir; });
+        });
+      }
       list.forEach((p, i) => {
+        const dir = dirOf[p.name] || "";
         const plain = String(p.name).replace(/^\d{4}-/, "");
         if (mode !== "stampa") {
-          const sig = plain.toLowerCase() + "|" + blobs[i].size;
+          const sig = dir + plain.toLowerCase() + "|" + blobs[i].size;
           if (seen[sig]) return;
           seen[sig] = true;
-          files.push({ name: unique(plain), blob: blobs[i] });
+          files.push({ name: unique(dir + plain), blob: blobs[i] });
           return;
         }
         const copies = p.copies || 1;
         const base = p.name.replace(/\.jpe?g$/i, "");
         for (let c = 1; c <= copies; c++) {
           files.push({
-            name: unique(copies > 1 ? base + "_kopija-" + c + ".jpg" : p.name),
+            name: unique(dir + (copies > 1 ? base + "_kopija-" + c + ".jpg" : p.name)),
             blob: blobs[i]
           });
         }
       });
 
-      const fmt = String(order.photo_format).replace(/×/g, "x").replace(/\s+/g, " ").trim();
+      const fmt = String(items && items.length > 1 ? "Vise proizvoda" : order.photo_format).replace(/×/g, "x").replace(/\s+/g, " ").trim();
       const who = String(order.full_name || "Porudzbina " + order.id)
         .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
         .replace(/[^A-Za-z0-9 ]/g, "").replace(/\s+/g, " ").trim();
@@ -696,7 +730,7 @@ class Component extends DCLogic {
       const zip = await window.SS_ZIP.make(files);
       window.SS_ZIP.save(zip, mode === "stampa" ? base + ".zip" : base + " (originali).zip");
       this.say(mode === "stampa"
-        ? "Paket za štampu: " + files.length + " listova, format " + order.photo_format + "."
+        ? "Paket za štampu: " + files.length + " listova" + (items && items.length > 1 ? ", " + items.length + " proizvoda (svaki u svom folderu)." : ", format " + order.photo_format + ".")
         : "Originali: " + files.length + " fotografija.");
     } catch (e) {
       console.error("zip:", e);
@@ -705,6 +739,87 @@ class Component extends DCLogic {
     const z = Object.assign({}, this.state.zipping);
     delete z[key];
     this.setState({ zipping: z });
+  }
+
+  /* ---- korpa: porudžbina sa više proizvoda --------------------------
+     Spisak proizvoda dolazi iz napomene porudžbine ([SS]); svaka fotografija u njemu
+     nosi photo_no — broj fajla u folderu porudžbine (0001-…). Porudžbine
+     bez items (sve starije) prikazuju se i preuzimaju tačno kao ranije. */
+
+  /* Product list of a cart order. It travels in the note after "[SS]"
+     (no database change needed); an "items" column, if one is ever added,
+     is used first. Anything unreadable -> null -> the order is shown
+     exactly as before. Parsed once per order and remembered. */
+  itemsOf(order) {
+    if (Array.isArray(order.items) && order.items.length) return order.items;
+    const note = String(order.note || "");
+    this._items = this._items || {};
+    const memo = this._items[order.id];
+    if (memo && memo.note === note) return memo.items;
+    let items = null;
+    /* the data line is always the last line: JSON has no raw line breaks */
+    const at = note.lastIndexOf("\n[SS]");
+    if (at !== -1) {
+      try {
+        const raw = JSON.parse(note.slice(at + 5).trim());
+        if (Array.isArray(raw) && raw.length) {
+          items = raw.map((r, k) => {
+            const first = Number(r.f) || 0, count = Number(r.c) || 0;
+            const photos = [];
+            for (let i = 0; i < count; i++) photos.push({ photo_no: first + i });
+            return {
+              n: Number(r.n) || k + 1, product: String(r.p || ""), title: String(r.t || ""),
+              qty: Number(r.q) || 0, unit: Number(r.u) || 0, line: Number(r.l) || 0, bulk: !!r.b,
+              mug_mode: String(r.mm || ""), mug_text: String(r.mt || ""), photos: photos
+            };
+          });
+        }
+      } catch (e) { items = null; }
+    }
+    this._items[order.id] = { note: note, items: items };
+    return items;
+  }
+
+  photoNo(name) {
+    const m = /^(\d{4})-/.exec(String(name || ""));
+    return m ? Number(m[1]) : 0;
+  }
+
+  /* Photos split per product, in product order; anything not listed in a
+     product (should not happen) goes to a last "Ostale fotografije" group. */
+  groupPhotos(order, list) {
+    const items = this.itemsOf(order);
+    if (!items) return [{ title: "", photos: list }];
+    const owner = {};
+    items.forEach((it, k) => (it.photos || []).forEach(p => { owner[p.photo_no] = k; }));
+    const groups = items.map((it, k) => ({ title: this.itemTitle(it, k), item: it, photos: [] }));
+    const rest = { title: "Ostale fotografije", photos: [] };
+    list.forEach(p => {
+      const k = owner[this.photoNo(p.name)];
+      (k === undefined ? rest : groups[k]).photos.push(p);
+    });
+    return groups.filter(g => g.photos.length).concat(rest.photos.length ? [rest] : []);
+  }
+
+  itemTitle(it, k) {
+    return (it.n || k + 1) + ". " + (it.title || "Proizvod");
+  }
+
+  /* Folder name inside the ZIP: plain ASCII, so every unzip tool shows it. */
+  folderName(title) {
+    return String(title).replace(/×/g, "x")
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^A-Za-z0-9 .,()-]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
+  }
+
+  /* The text list in the note is only a fallback for older admin pages:
+     with the products shown above it, the note keeps just the customer's words. */
+  noteText(order) {
+    const n = String(order.note || "");
+    if (!this.itemsOf(order)) return n;
+    const end = n.lastIndexOf("\n[SS]");
+    const at = n.lastIndexOf("[Proizvodi]\n", end);
+    return at === -1 ? n : n.slice(0, at).trim();
   }
 
   dinars(n) { return new Intl.NumberFormat("sr-RS").format(n) + " RSD"; }
@@ -762,12 +877,17 @@ class Component extends DCLogic {
       return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") === month;
     });
     const byFormat = {};
-    inMonth.forEach(o => {
-      const f = byFormat[o.photo_format] || (byFormat[o.photo_format] = { format: o.photo_format, orders: 0, photos: 0, copies: 0, total: 0 });
+    const addFormat = (name, photos, copies, total) => {
+      const f = byFormat[name] || (byFormat[name] = { format: name, orders: 0, photos: 0, copies: 0, total: 0 });
       f.orders += 1;
-      f.photos += o.photo_count;
-      f.copies += o.copies_total;
-      f.total += o.total_price;
+      f.photos += photos;
+      f.copies += copies;
+      f.total += total;
+    };
+    inMonth.forEach(o => {
+      const items = this.itemsOf(o);
+      if (items) items.forEach(it => addFormat(it.title || "Proizvod", (it.photos || []).length, Number(it.qty) || 0, Number(it.line) || 0));
+      else addFormat(o.photo_format, o.photo_count, o.copies_total, o.total_price);
     });
     const sums = {
       orders: inMonth.length,
@@ -902,6 +1022,7 @@ class Component extends DCLogic {
       toastText: s.toast,
 
       visible: visible.map(o => {
+        const items = this.itemsOf(o);
         const isOpen = !!s.open[o.id];
         const list = s.photos[o.id];
         const next = [{
@@ -937,13 +1058,31 @@ class Component extends DCLogic {
           phone: o.phone,
           telHref: "tel:" + String(o.phone).replace(/[^+\d]/g, ""),
           photo_format: o.photo_format,
+          formatTitle: items ? "Proizvodi" : "Format",
+          formatValue: items ? this.plural(items.length, "proizvod", "proizvoda", "proizvoda") : o.photo_format,
+          hasItems: !!items,
+          items: (items || []).map((it, k) => {
+            const nPh = (it.photos || []).length;
+            const isMug = it.product === "solja";
+            const parts = [this.plural(Number(it.qty) || 0, "komad", "komada", "komada") + " × " + this.dinars(Number(it.unit) || 0) + (it.bulk ? " (akcija 100+)" : "")];
+            if (isMug && it.mug_mode === "tekst") parts.push("bez fotografije — samo tekst");
+            else parts.push(this.plural(nPh, "fotografija", "fotografije", "fotografija"));
+            return {
+              key: o.id + "-" + k,
+              title: this.itemTitle(it, k),
+              lineLabel: this.dinars(Number(it.line) || 0),
+              detail: parts.join(" · "),
+              hasText: isMug && !!it.mug_text,
+              textLabel: "Tekst na šolji: „" + (it.mug_text || "") + "“"
+            };
+          }),
           copiesLabel: this.plural(o.copies_total, "komad", "komada", "komada"),
           photosLabel: this.plural(o.photo_count, "fotografija", "fotografije", "fotografija"),
           deliveryLabel: o.address ? "Dostava" : "Preuzimanje",
           deliveryValue: o.address || "U radnji",
           totalLabel: this.dinars(o.total_price),
-          note: o.note,
-          hasNote: !!o.note,
+          note: this.noteText(o),
+          hasNote: !!this.noteText(o),
           ago: this.ago(o.created_at),
           statusLabel: (STATUSES.find(st => st.id === o.status) || {}).label || o.status,
           pillStyle: pill(o.status),
@@ -951,6 +1090,23 @@ class Component extends DCLogic {
           steps: steps,
           askDelete: () => this.setState({ confirm: o }),
           photosOpen: isOpen,
+          photoGroups: this.groupPhotos(o, (list || []).map((p, i) => Object.assign({}, p, { _i: i }))).map((g, gi) => ({
+            key: o.id + "-g" + gi,
+            title: g.title + (items ? " · " + this.plural(g.photos.length, "fotografija", "fotografije", "fotografija") : ""),
+            hasTitle: !!items,
+            photos: g.photos.map(p => {
+              const i = p._i;
+              return {
+            name: p.name, url: p.download || p.url,
+            label: "Fotografija " + (i + 1) + " — ×" + (p.copies || 1),
+            title: p.name + " — " + (p.copies || 1) + " kom",
+            copiesLabel: "×" + (p.copies || 1),
+            copiesStyle: "position:absolute;right:6px;bottom:6px;padding:2px 8px;border-radius:999px;" +
+              "background:rgba(8,69,74,.82);color:#fff;font-size:11px;font-weight:700;line-height:1.5",
+            thumbStyle: "position:relative;display:block;width:100%;" + THUMB_RATIO + "border-radius:12px;background:#e6f7f7 center/cover no-repeat url('" + p.url + "')"
+              };
+            })
+          })),
           photos: (list || []).map((p, i) => ({
             name: p.name, url: p.download || p.url,
             label: "Fotografija " + (i + 1) + " — ×" + (p.copies || 1),

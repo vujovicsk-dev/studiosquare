@@ -124,6 +124,7 @@
   @media (min-width:761px){ #tagline{max-width:none !important;width:100%;padding:0 20px;box-sizing:border-box} #tagline br{display:none} #tagline #tagline-br2{display:inline} }
   @media (max-width:520px){ #mug-mode{gap:8px !important} #mug-mode > button{padding:10px 12px !important;font-size:13px !important;min-height:0 !important} }
   @media (max-width:520px){ #step1-tail{display:block} }
+  @media (min-width:761px) and (max-width:1100px){ #home-grid{grid-template-columns:repeat(2,minmax(0,1fr)) !important} }
   @media (max-width:520px){
     #mug-grid{gap:8px !important}
     #mug-grid > div > button:first-child{gap:10px !important;padding:6px 14px 6px 6px !important}
@@ -170,7 +171,7 @@
 <script src="./backend.js"></script>
 </helmet>
 
-<div style="min-height:100vh;background:#e6f7f7;font-family:var(--font-body);color:#15262a;padding:0">
+<div style="min-height:100vh;background:#e6f7f7;font-family:var(--font-body);color:#15262a;padding:0 0 84px">
 
   <div id="top-actions" style="position:fixed;top:12px;right:12px;z-index:9997;display:flex;align-items:center;gap:8px">
     <button type="button" onClick="{{ toggleLang }}" aria-label="Language" style="display:flex;align-items:center;gap:6px;padding:8px 13px;border-radius:999px;background:#fff;border:1px solid #c9eded;box-shadow:0 4px 12px rgba(8,69,74,.14);cursor:pointer;font-family:var(--font-body);font-size:13px;font-weight:700;color:#0a6b6b" style-hover="background:#e6f7f7">
@@ -256,7 +257,7 @@
   <sc-if value="{{ atHome }}" hint-placeholder-val="{{ true }}">
     <main style="max-width:1200px;margin:0 auto;padding:8px 20px 8px;display:flex;flex-direction:column;gap:20px">
       <h2 style="font-family:var(--font-heading);font-size:24px;margin:0;color:#15262a;text-align:center">{{ t.homeTitle }}</h2>
-      <div id="home-grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px">
+      <div id="home-grid" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px">
         <button type="button" onClick="{{ pickFoto }}" style="display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:20px;min-height:220px;padding:16px 16px 24px;border:2px solid #c9eded;border-radius:28px;background:#f7fdfd;text-align:left;cursor:pointer;font-family:var(--font-body);color:#15262a;transition:border-color .2s,background .2s,transform .2s" style-hover="border-color:#48D1CC;background:#e6f7f7;transform:translateY(-2px)" style-active="background:#48D1CC">
           <span style="display:block;width:100%;aspect-ratio:4 / 3;border-radius:20px;overflow:hidden;background:#e6f7f7">
             <img src="./card-foto.jpg" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover;object-position:50% 50%;display:block">
@@ -287,7 +288,199 @@
           </span>
           <span style="width:46px;height:46px;border-radius:999px;background:#48D1CC;color:#08454a;display:grid;place-items:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path></svg></span>
         </button>
+        <button type="button" onClick="{{ pickMag }}" style="display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:20px;min-height:220px;padding:16px 16px 24px;border:2px solid #c9eded;border-radius:28px;background:#f7fdfd;text-align:left;cursor:pointer;font-family:var(--font-body);color:#15262a;transition:border-color .2s,background .2s,transform .2s" style-hover="border-color:#48D1CC;background:#e6f7f7;transform:translateY(-2px)" style-active="background:#48D1CC">
+          <span style="display:block;width:100%;aspect-ratio:4 / 3;border-radius:20px;overflow:hidden;background:#e6f7f7">
+            <img src="./card-magneti.jpg" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover;object-position:50% 55%;display:block">
+          </span>
+          <span style="display:flex;flex-direction:column;gap:10px">
+            <span style="font-family:var(--font-heading);font-size:clamp(28px,7vw,36px);font-weight:700;color:#0a6b6b;line-height:1.1">{{ t.cardMag }}</span>
+            <span style="font-size:15px;line-height:1.55;color:#3d5a5e;max-width:300px;text-wrap:pretty">{{ t.cardMagSub }}</span>
+          </span>
+          <span style="width:46px;height:46px;border-radius:999px;background:#48D1CC;color:#08454a;display:grid;place-items:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path></svg></span>
+        </button>
       </div>
+    </main>
+  </sc-if>
+
+  <sc-if value="{{ atProducts }}" hint-placeholder-val="{{ false }}">
+    <main style="max-width:720px;margin:0 auto;padding:8px 20px 8px;display:flex;flex-direction:column;gap:16px">
+      <h2 style="font-family:var(--font-heading);font-size:24px;margin:0;color:#15262a">{{ t.productsTitle }}</h2>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <button type="button" onClick="{{ pickFoto }}" style="display:flex;align-items:center;gap:14px;padding:10px 16px 10px 10px;border:2px solid #c9eded;border-radius:22px;background:#f7fdfd;text-align:left;cursor:pointer;font-family:var(--font-body);color:#15262a" style-hover="border-color:#48D1CC;background:#e6f7f7" style-active="background:#48D1CC">
+          <img src="./card-foto.jpg" alt="" loading="lazy" style="width:72px;height:72px;flex:none;border-radius:16px;object-fit:cover;display:block">
+          <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+            <span style="font-family:var(--font-heading);font-size:20px;font-weight:700;color:#0a6b6b;line-height:1.2">{{ t.cardFoto }}</span>
+            <span style="font-size:14px;color:#3d5a5e">{{ fromFoto }}</span>
+          </span>
+          <span style="width:38px;height:38px;flex:none;border-radius:999px;background:#48D1CC;color:#08454a;display:grid;place-items:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path></svg></span>
+        </button>
+        <button type="button" onClick="{{ pickCal }}" style="display:flex;align-items:center;gap:14px;padding:10px 16px 10px 10px;border:2px solid #c9eded;border-radius:22px;background:#f7fdfd;text-align:left;cursor:pointer;font-family:var(--font-body);color:#15262a" style-hover="border-color:#48D1CC;background:#e6f7f7" style-active="background:#48D1CC">
+          <img src="./card-kalendar-2027.jpg" alt="" loading="lazy" style="width:72px;height:72px;flex:none;border-radius:16px;object-fit:cover;display:block">
+          <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+            <span style="font-family:var(--font-heading);font-size:20px;font-weight:700;color:#0a6b6b;line-height:1.2">{{ t.cardCal }}</span>
+            <span style="font-size:14px;color:#3d5a5e">{{ fromCal }}</span>
+          </span>
+          <span style="width:38px;height:38px;flex:none;border-radius:999px;background:#48D1CC;color:#08454a;display:grid;place-items:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path></svg></span>
+        </button>
+        <button type="button" onClick="{{ pickMug }}" style="display:flex;align-items:center;gap:14px;padding:10px 16px 10px 10px;border:2px solid #c9eded;border-radius:22px;background:#f7fdfd;text-align:left;cursor:pointer;font-family:var(--font-body);color:#15262a" style-hover="border-color:#48D1CC;background:#e6f7f7" style-active="background:#48D1CC">
+          <img src="./card-solje.jpg" alt="" loading="lazy" style="width:72px;height:72px;flex:none;border-radius:16px;object-fit:cover;display:block">
+          <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+            <span style="font-family:var(--font-heading);font-size:20px;font-weight:700;color:#0a6b6b;line-height:1.2">{{ t.cardMug }}</span>
+            <span style="font-size:14px;color:#3d5a5e">{{ fromMug }}</span>
+          </span>
+          <span style="width:38px;height:38px;flex:none;border-radius:999px;background:#48D1CC;color:#08454a;display:grid;place-items:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path></svg></span>
+        </button>
+        <button type="button" onClick="{{ pickMag }}" style="display:flex;align-items:center;gap:14px;padding:10px 16px 10px 10px;border:2px solid #c9eded;border-radius:22px;background:#f7fdfd;text-align:left;cursor:pointer;font-family:var(--font-body);color:#15262a" style-hover="border-color:#48D1CC;background:#e6f7f7" style-active="background:#48D1CC">
+          <img src="./card-magneti.jpg" alt="" loading="lazy" style="width:72px;height:72px;flex:none;border-radius:16px;object-fit:cover;display:block">
+          <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+            <span style="font-family:var(--font-heading);font-size:20px;font-weight:700;color:#0a6b6b;line-height:1.2">{{ t.cardMag }}</span>
+            <span style="font-size:14px;color:#3d5a5e">{{ fromMag }}</span>
+          </span>
+          <span style="width:38px;height:38px;flex:none;border-radius:999px;background:#48D1CC;color:#08454a;display:grid;place-items:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path></svg></span>
+        </button>
+      </div>
+    </main>
+  </sc-if>
+
+  <sc-if value="{{ atInfo }}" hint-placeholder-val="{{ false }}">
+    <main style="max-width:720px;margin:0 auto;padding:8px 20px 8px;display:flex;flex-direction:column;gap:16px">
+      <h2 style="font-family:var(--font-heading);font-size:24px;margin:0;color:#15262a">{{ t.infoTitle }}</h2>
+      <section style="border:1px solid #c9eded;border-radius:24px;background:#f7fdfd;padding:22px;display:flex;flex-direction:column;gap:12px">
+        <span style="font-size:14px;font-weight:700;color:#0a6b6b;letter-spacing:.02em">{{ t.hoursTitle }}</span>
+        <div style="display:flex;justify-content:space-between;gap:12px;font-size:17px;color:#15262a">
+          <span>{{ t.hoursWeek }}</span><span style="font-weight:700;white-space:nowrap">{{ t.hoursWeekVal }}</span>
+        </div>
+        <div style="height:1px;background:#d6ecec"></div>
+        <div style="display:flex;justify-content:space-between;gap:12px;font-size:17px;color:#15262a">
+          <span>{{ t.hoursSat }}</span><span style="font-weight:700;white-space:nowrap">{{ t.hoursSatVal }}</span>
+        </div>
+      </section>
+      <section style="border:1px solid #c9eded;border-radius:24px;background:#fff;padding:8px 22px;display:flex;flex-direction:column">
+        <a href="https://maps.app.goo.gl/ea18tGNgyPjmbiZR7" target="_blank" rel="noopener" style="display:flex;flex-direction:column;gap:2px;padding:14px 0;border-bottom:1px solid #e2efef;color:#15262a;text-decoration:none">
+          <span style="font-size:13px;color:#6b8589">{{ t.infoAddress }}</span>
+          <span style="font-size:16px">Bulevar Slobodana Jovanovica 3a, Novi Sad</span>
+        </a>
+        <a href="tel:+381616644503" style="display:flex;flex-direction:column;gap:2px;padding:14px 0;border-bottom:1px solid #e2efef;color:#15262a;text-decoration:none">
+          <span style="font-size:13px;color:#6b8589">{{ t.infoPhone }}</span>
+          <span style="font-size:16px">+381 61 66 44 503</span>
+        </a>
+        <a href="https://www.instagram.com/studiosquare.ns/" target="_blank" rel="noopener" style="display:flex;flex-direction:column;gap:2px;padding:14px 0;color:#15262a;text-decoration:none">
+          <span style="font-size:13px;color:#6b8589">{{ t.infoIg }}</span>
+          <span style="font-size:16px">studiosquare.ns</span>
+        </a>
+      </section>
+    </main>
+  </sc-if>
+
+  <sc-if value="{{ atCheckout }}" hint-placeholder-val="{{ false }}">
+    <main style="max-width:720px;margin:0 auto;padding:8px 20px 8px;display:flex;flex-direction:column;gap:20px">
+      <sc-if value="{{ isBuyNow }}" hint-placeholder-val="{{ false }}">
+        <button type="button" onClick="{{ backToEditor }}" style="align-self:flex-start;display:flex;align-items:center;gap:6px;margin-bottom:-6px;padding:8px 14px 8px 10px;border:1px solid #d6e8e8;border-radius:999px;background:#fff;color:#3d5a5e;font-family:var(--font-body);font-size:14px;font-weight:600;cursor:pointer" style-hover="border-color:#48D1CC;background:#f0fbfb" style-active="background:#48D1CC">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"></path><path d="m11 18-6-6 6-6"></path></svg>
+          {{ t.back }}
+        </button>
+      </sc-if>
+      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px">
+        <h2 style="font-family:var(--font-heading);font-size:24px;margin:0;color:#15262a">{{ checkoutTitle }}</h2>
+        <sc-if value="{{ cartHasItems }}" hint-placeholder-val="{{ false }}"><span style="font-size:14px;color:#6b8589">{{ cartCountLabel }}</span></sc-if>
+      </div>
+
+      <sc-if value="{{ isBuyNow }}" hint-placeholder-val="{{ false }}">
+        <p style="margin:-8px 0 0;padding:12px 16px;border:1px solid #c9eded;border-radius:16px;background:#f7fdfd;font-size:14px;line-height:1.5;color:#3d5a5e">{{ buyNowNote }}</p>
+      </sc-if>
+
+      <sc-if value="{{ cartEmpty }}" hint-placeholder-val="{{ true }}">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:12px;padding:40px 24px;border:2px dashed #9fdede;border-radius:24px;background:#f7fdfd;text-align:center">
+          <span style="font-family:var(--font-heading);font-size:22px;color:#0a6b6b">{{ t.cartEmpty }}</span>
+          <span style="font-size:15px;line-height:1.55;color:#3d5a5e;max-width:340px;text-wrap:pretty">{{ t.cartEmptySub }}</span>
+          <button type="button" onClick="{{ navProducts }}" style="margin-top:6px;padding:13px 22px;border:0;border-radius:999px;background:#48D1CC;color:#08454a;font-family:var(--font-body);font-size:15px;font-weight:700;cursor:pointer" style-hover="background:#3cc4bf">{{ t.browse }}</button>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ cartHasItems }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <sc-for list="{{ cartItems }}" as="c" hint-placeholder-count="2">
+            <div style="{{ c.boxStyle }}">
+              <sc-if value="{{ c.hasThumbs }}" hint-placeholder-val="{{ false }}">
+                <div style="display:flex;align-items:center;flex:none">
+                  <sc-for list="{{ c.thumbs }}" as="th"><span style="{{ th.style }}"></span></sc-for>
+                </div>
+              </sc-if>
+              <sc-if value="{{ c.noThumbs }}" hint-placeholder-val="{{ true }}">
+                <span style="width:44px;height:44px;flex:none;border-radius:10px;background:#e6f7f7;color:#0a6b6b;display:grid;place-items:center;font-family:var(--font-heading);font-size:20px">{{ c.initial }}</span>
+              </sc-if>
+              <div style="flex:1 1 160px;min-width:0;display:flex;flex-direction:column;gap:2px">
+                <span style="font-size:15px;font-weight:700;color:#15262a;line-height:1.3;text-wrap:pretty">{{ c.title }}</span>
+                <span style="font-size:13px;color:#6b8589;line-height:1.4;text-wrap:pretty">{{ c.detail }}</span>
+                <sc-if value="{{ c.hasText }}" hint-placeholder-val="{{ false }}">
+                  <span style="font-size:13px;color:#3d5a5e;line-height:1.4;text-wrap:pretty">{{ c.textLine }}</span>
+                </sc-if>
+                <span style="font-size:12px;color:#6b8589;line-height:1.4">{{ c.unitLabel }}</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:12px;margin-left:auto">
+                <sc-if value="{{ c.showQty }}" hint-placeholder-val="{{ true }}">
+                  <div style="display:flex;align-items:center;border:1px solid #d6e8e8;border-radius:999px;overflow:hidden">
+                    <button type="button" onClick="{{ c.dec }}" aria-label="{{ t.less }}" style="width:40px;height:40px;border:0;background:#fff;color:#0a6b6b;font-size:18px;cursor:pointer" style-active="background:#48D1CC">−</button>
+                    <span style="min-width:28px;text-align:center;font-size:15px;font-weight:700">{{ c.qty }}</span>
+                    <button type="button" onClick="{{ c.inc }}" aria-label="{{ t.more }}" style="width:40px;height:40px;border:0;background:#fff;color:#0a6b6b;font-size:18px;cursor:pointer" style-active="background:#48D1CC">+</button>
+                  </div>
+                </sc-if>
+                <span style="min-width:84px;text-align:right;font-size:15px;font-weight:700;color:#15262a;white-space:nowrap">{{ c.lineTotal }}</span>
+              </div>
+              <sc-if value="{{ c.missing }}" hint-placeholder-val="{{ false }}">
+                <p style="flex:1 1 100%;margin:0;padding:10px 14px;border:1px solid #f0c9c9;border-radius:14px;background:#fdf6f6;font-size:13px;line-height:1.5;color:#8a3b3b">{{ t.itemMissing }}</p>
+              </sc-if>
+              <sc-if value="{{ c.canRemove }}" hint-placeholder-val="{{ true }}">
+                <button type="button" aria-label="{{ t.removeItem }}" onClick="{{ c.remove }}" style="position:absolute;top:4px;right:4px;width:44px;height:44px;border-radius:999px;border:0;background:transparent;color:#93a7aa;font-size:20px;cursor:pointer" style-hover="color:#0a6b6b;background:#f0f7f7">×</button>
+              </sc-if>
+            </div>
+          </sc-for>
+        </div>
+
+        <button type="button" onClick="{{ addMore }}" style="align-self:flex-start;display:flex;align-items:center;gap:8px;padding:11px 18px;border:2px solid #48D1CC;border-radius:999px;background:#fff;color:#0a6b6b;font-family:var(--font-body);font-size:15px;font-weight:700;cursor:pointer" style-hover="background:#f0fbfb" style-active="background:#48D1CC">+ {{ t.addMore }}</button>
+
+        <section style="display:flex;flex-direction:column;gap:14px">
+          <h3 style="font-family:var(--font-heading);font-size:20px;margin:0;color:#15262a">{{ t.cartData }}</h3>
+          <div style="display:flex;gap:10px">
+            <sc-for list="{{ deliveryOptions }}" as="d" hint-placeholder-count="2">
+              <button type="button" class="opt-btn" onClick="{{ d.select }}" style="{{ d.style }}">{{ d.label }}</button>
+            </sc-for>
+          </div>
+          <p style="margin:-4px 0 0;font-size:13px;line-height:1.5;color:#6b8589">* {{ t.pickupNote }}</p>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px">
+            <label style="display:flex;flex-direction:column;gap:7px;font-size:14px;font-weight:600;color:#3d5a5e">{{ t.fName }}
+              <input type="text" autoComplete="name" value="{{ name }}" onChange="{{ onName }}" placeholder="{{ t.phName }}" style="border:1px solid #d6e8e8;border-radius:999px;padding:14px 18px;font-family:var(--font-body);font-size:16px;color:#15262a;background:#fff;font-weight:400">
+            </label>
+            <label style="display:flex;flex-direction:column;gap:7px;font-size:14px;font-weight:600;color:#3d5a5e">{{ t.fPhone }}
+              <input type="tel" inputMode="tel" autoComplete="tel" value="{{ phone }}" onChange="{{ onPhone }}" placeholder="06x xxx xxxx" style="border:1px solid #d6e8e8;border-radius:999px;padding:14px 18px;font-family:var(--font-body);font-size:16px;color:#15262a;background:#fff;font-weight:400">
+            </label>
+          </div>
+          <sc-if value="{{ needsAddress }}" hint-placeholder-val="{{ false }}">
+            <label style="display:flex;flex-direction:column;gap:7px;font-size:14px;font-weight:600;color:#3d5a5e">{{ t.fAddress }}
+              <input type="text" autoComplete="street-address" value="{{ address }}" onChange="{{ onAddress }}" placeholder="{{ t.phAddress }}" style="border:1px solid #d6e8e8;border-radius:999px;padding:14px 18px;font-family:var(--font-body);font-size:16px;color:#15262a;background:#fff;font-weight:400">
+            </label>
+          </sc-if>
+          <label style="display:flex;flex-direction:column;gap:7px;font-size:14px;font-weight:600;color:#3d5a5e">{{ t.fNote }}
+            <textarea rows="3" value="{{ note }}" onChange="{{ onNote }}" placeholder="{{ t.phNote }}" style="border:1px solid #d6e8e8;border-radius:18px;padding:14px 18px;font-family:var(--font-body);font-size:16px;color:#15262a;background:#fff;font-weight:400;resize:vertical"></textarea>
+          </label>
+        </section>
+
+        <section style="border:1px solid #c9eded;border-radius:24px;background:#f7fdfd;padding:22px;display:flex;flex-direction:column;gap:14px">
+          <sc-if value="{{ cartBulk }}" hint-placeholder-val="{{ false }}">
+            <p style="margin:0;font-size:13px;line-height:1.5;color:#6b8589">* {{ t.bulkBadge }}</p>
+          </sc-if>
+          <sc-if value="{{ needsAddress }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;justify-content:space-between;gap:12px;font-size:15px;color:#3d5a5e"><span>{{ t.delivery }}</span></div>
+          </sc-if>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px">
+            <span style="font-family:var(--font-heading);font-size:20px;color:#15262a">{{ t.total }}</span>
+            <span style="font-family:var(--font-heading);font-size:30px;color:#0a6b6b;white-space:nowrap">{{ cartTotal }}</span>
+          </div>
+          <p style="margin:0;font-size:13px;line-height:1.5;color:#6b8589;text-align:center">{{ cartLeadTime }}</p>
+          <button type="button" onClick="{{ cartSubmit }}" disabled="{{ cartCannotSubmit }}" style="{{ cartSubmitStyle }}">{{ t.submit }}</button>
+          <p style="margin:0;font-size:13px;line-height:1.5;color:#6b8589;text-align:center">{{ cartHint }}</p>
+        </section>
+      </sc-if>
     </main>
   </sc-if>
 
@@ -452,39 +645,6 @@
     </section>
     </sc-if>
 
-    <section style="display:flex;flex-direction:column;gap:14px">
-      <div style="display:flex;align-items:baseline;gap:10px">
-        <span style="width:26px;height:26px;border-radius:999px;background:#e6f7f7;color:#0a6b6b;display:grid;place-items:center;font-size:14px;font-weight:700;flex:none">{{ dataStep }}</span>
-        <h2 style="font-family:var(--font-heading);font-size:24px;margin:0;color:#15262a">{{ t.step4 }}</h2>
-      </div>
-
-      <div style="display:flex;gap:10px">
-        <sc-for list="{{ deliveryOptions }}" as="d" hint-placeholder-count="2">
-          <button type="button" class="opt-btn" onClick="{{ d.select }}" style="{{ d.style }}">{{ d.label }}</button>
-        </sc-for>
-      </div>
-      <p id="pickup-note" style="margin:-4px 0 0;font-size:13px;line-height:1.5;color:#6b8589">* {{ t.pickupNote }}</p>
-
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px">
-        <label style="display:flex;flex-direction:column;gap:7px;font-size:14px;font-weight:600;color:#3d5a5e">{{ t.fName }}
-          <input type="text" value="{{ name }}" onChange="{{ onName }}" placeholder="{{ t.phName }}" style="border:1px solid #d6e8e8;border-radius:999px;padding:14px 18px;font-family:var(--font-body);font-size:16px;color:#15262a;background:#fff;font-weight:400">
-        </label>
-        <label style="display:flex;flex-direction:column;gap:7px;font-size:14px;font-weight:600;color:#3d5a5e">{{ t.fPhone }}
-          <input type="tel" inputMode="tel" autoComplete="tel" value="{{ phone }}" onChange="{{ onPhone }}" placeholder="06x xxx xxxx" style="border:1px solid #d6e8e8;border-radius:999px;padding:14px 18px;font-family:var(--font-body);font-size:16px;color:#15262a;background:#fff;font-weight:400">
-        </label>
-      </div>
-
-      <sc-if value="{{ needsAddress }}" hint-placeholder-val="{{ false }}">
-        <label style="display:flex;flex-direction:column;gap:7px;font-size:14px;font-weight:600;color:#3d5a5e">{{ t.fAddress }}
-          <input type="text" value="{{ address }}" onChange="{{ onAddress }}" placeholder="{{ t.phAddress }}" style="border:1px solid #d6e8e8;border-radius:999px;padding:14px 18px;font-family:var(--font-body);font-size:16px;color:#15262a;background:#fff;font-weight:400">
-        </label>
-      </sc-if>
-
-      <label style="display:flex;flex-direction:column;gap:7px;font-size:14px;font-weight:600;color:#3d5a5e">{{ t.fNote }}
-        <textarea rows="3" value="{{ note }}" onChange="{{ onNote }}" placeholder="{{ t.phNote }}" style="border:1px solid #d6e8e8;border-radius:18px;padding:14px 18px;font-family:var(--font-body);font-size:16px;color:#15262a;background:#fff;font-weight:400;resize:vertical"></textarea>
-      </label>
-    </section>
-
     <section style="border:1px solid #c9eded;border-radius:24px;background:#f7fdfd;padding:22px;display:flex;flex-direction:column;gap:14px">
       <div style="display:flex;justify-content:space-between;gap:12px;font-size:15px;color:#3d5a5e">
         <span>{{ copiesLabel }} · {{ formatLabel }} · {{ unitLabel }}</span>
@@ -493,19 +653,15 @@
       <sc-if value="{{ bulkActive }}" hint-placeholder-val="{{ false }}">
         <p style="margin:-10px 0 0;font-size:13px;line-height:1.5;color:#6b8589">* {{ t.bulkBadge }}</p>
       </sc-if>
-      <sc-if value="{{ needsAddress }}" hint-placeholder-val="{{ false }}">
-        <div style="display:flex;justify-content:space-between;gap:12px;font-size:15px;color:#3d5a5e">
-          <span>{{ t.delivery }}</span>
-          <span style="font-weight:600;color:#15262a;white-space:nowrap">{{ deliveryFeeLabel }}</span>
-        </div>
-      </sc-if>
       <div style="height:1px;background:#d6ecec"></div>
       <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px">
         <span style="font-family:var(--font-heading);font-size:20px;color:#15262a">{{ t.total }}</span>
         <span style="font-family:var(--font-heading);font-size:30px;color:#0a6b6b;white-space:nowrap">{{ total }}</span>
       </div>
       <p style="margin:0;font-size:13px;line-height:1.5;color:#6b8589;text-align:center">{{ leadTimeLabel }}</p>
-      <button type="button" onClick="{{ submit }}" disabled="{{ cannotSubmit }}" style="{{ submitStyle }}">{{ submitLabel }}</button>
+      <button type="button" onClick="{{ addToCart }}" disabled="{{ cantAdd }}" style="{{ submitStyle }}">{{ t.addToCart }}</button>
+      <button type="button" onClick="{{ orderNow }}" disabled="{{ cantAdd }}" style="{{ orderNowStyle }}">{{ t.orderNow }}</button>
+      <p style="margin:0;font-size:13px;line-height:1.5;color:#6b8589;text-align:center">{{ editorHint }}</p>
     </section>
 
   </main>
@@ -527,7 +683,7 @@
         <iframe title="Mapa — Studio Square, Bulevar Slobodana Jovanovića, Novi Sad" src="https://maps.google.com/maps?q=Studio%20Square%2C%20Bulevar%20Slobodana%20Jovanovi%C4%87a%2C%20Novi%20Sad&z=17&output=embed" loading="lazy" scrolling="no" style="width:100%;height:100%;border:0;display:block;pointer-events:none"></iframe>
       </a>
 
-      <span style="font-size:16px;line-height:1.6;color:#15262a;font-weight:400">Radno vreme<br>Ponedeljak - Petak 09-20h<br>Subota 09-14h</span>
+      <span style="font-size:16px;line-height:1.6;color:#15262a;font-weight:400">Radno vreme<br>Ponedeljak - Petak 08-20h<br>Subota 08-15h</span>
 
       <a href="tel:+381616644503" style="display:inline-flex;align-items:center;justify-content:center;gap:10px;color:#15262a;font-family:var(--font-heading);font-size:22px;text-decoration:none" style-hover="text-decoration:underline">
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none" aria-hidden="true">
@@ -548,7 +704,36 @@
       <p style="margin:0;font-size:13px;color:#15262a;opacity:.7">© 2026 Studio Square. {{ t.rights }}</p>
     </div>
   </footer>
+
+  <sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}">
+    <div style="position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:9998;padding:12px 20px;border-radius:999px;background:#15262a;color:#fff;font-size:14px;font-weight:600;box-shadow:0 10px 26px rgba(8,69,74,.25);white-space:nowrap">{{ toast }}</div>
+  </sc-if>
+
+  <nav id="bottom-nav" style="position:fixed;left:0;right:0;bottom:0;z-index:9996;background:#fff;border-top:1px solid #d6ecec;box-shadow:0 -6px 20px rgba(8,69,74,.08);padding:6px 10px calc(6px + env(safe-area-inset-bottom))">
+    <div style="max-width:560px;margin:0 auto;display:flex;gap:4px">
+      <button type="button" onClick="{{ navHome }}" style="position:relative;flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px;border:0;border-radius:16px;background:{{ navHomeBg }};color:{{ navHomeColor }};font-family:var(--font-body);font-size:12px;font-weight:600;cursor:pointer" style-active="background:#48D1CC">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
+        {{ t.navHome }}
+      </button>
+      <button type="button" onClick="{{ navProducts }}" style="position:relative;flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px;border:0;border-radius:16px;background:{{ navProductsBg }};color:{{ navProductsColor }};font-family:var(--font-body);font-size:12px;font-weight:600;cursor:pointer" style-active="background:#48D1CC">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg>
+        {{ t.navProducts }}
+      </button>
+      <button type="button" onClick="{{ navInfo }}" style="position:relative;flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px;border:0;border-radius:16px;background:{{ navInfoBg }};color:{{ navInfoColor }};font-family:var(--font-body);font-size:12px;font-weight:600;cursor:pointer" style-active="background:#48D1CC">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"></circle><path d="M12 16v-4.5"></path><path d="M12 8h.01"></path></svg>
+        {{ t.navInfo }}
+      </button>
+      <button type="button" onClick="{{ navCart }}" style="position:relative;flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px;border:0;border-radius:16px;background:{{ navCartBg }};color:{{ navCartColor }};font-family:var(--font-body);font-size:12px;font-weight:600;cursor:pointer" style-active="background:#48D1CC">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="21" r="1"></circle><circle cx="19" cy="21" r="1"></circle><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"></path></svg>
+        {{ t.navCart }}
+        <sc-if value="{{ cartHasItems }}" hint-placeholder-val="{{ false }}">
+          <span style="position:absolute;top:2px;left:calc(50% + 6px);min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:999px;background:#E27998;color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;line-height:1">{{ cartBadge }}</span>
+        </sc-if>
+      </button>
+    </div>
+  </nav>
 </div>
+</x-dc>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{}">
 const ORDER_EMAIL = "mkndjv@gmail.com";
@@ -570,6 +755,12 @@ const CAL_FORMATS = [
   { id: "k30x40", label: "30 × 40", price: 600 }
 ];
 const CAL_MIN_DPI = 250;
+/* magnets + keychains */
+const MAG_FORMATS = [
+  { id: "m7x5", label: "Magnet 7 × 5", price: 250 },
+  { id: "p35x45", label: "Privezak 3,5 × 4,5", price: 250 }
+];
+const CART_KEY = "ss-cart-v2";
 /* mugs: every chosen photo goes on the same mug; quantity = number of mugs */
 const MUGS = [
   { id: "bela", name: "Bela", price: 800 },
@@ -620,6 +811,21 @@ const STR = {
     hintReady: "Plaćanje pri preuzimanju. Rok izrade 1 radni dan.",
     hintMore: "Dodajte slike i unesite ime i telefon da nastavite.",
     biggerMap: "Prikaži veću mapu", hours: "Radno vreme", hoursValue: "Ponedeljak – Subota · 09:00 – 20:00",
+    cardMag: "Magneti + privesci", cardMagSub: "Magneti i privesci sa vašom fotografijom.", step2Mag: "Izaberite proizvod",
+    navHome: "Početna", navProducts: "Proizvodi", navInfo: "Kontakt", navCart: "Korpa",
+    productsTitle: "Proizvodi", infoTitle: "Kontakt", cartTitle: "Korpa",
+    cartEmpty: "Korpa je prazna", cartEmptySub: "Izaberite proizvod, dodajte fotografije i stavite ga u korpu.", browse: "Pogledaj proizvode",
+    addToCart: "Dodaj u korpu", added: "Dodato u korpu", addMore: "Dodaj još proizvoda", qty: "Količina", fromPrice: "od",
+    cartData: "Vaši podaci", item1: "stavka", items: "stavki", removeItem: "Ukloni",
+    orderNow: "Naruči samo ovaj proizvod", checkoutTitle: "Završetak porudžbine",
+    buyNowNote: "Poručujete samo ovaj proizvod. Podatke unosite jednom, ispod.",
+    buyNowNoteCart: "Poručujete samo ovaj proizvod. Proizvodi koje već imate u korpi ({n}) ostaju sačuvani.",
+    itemMissing: "Fotografije za ovu stavku nisu sačuvane nakon zatvaranja stranice. Uklonite stavku i dodajte je ponovo.",
+    hintCart: "Unesite ime i telefon da biste poslali porudžbinu.", hintMissing: "Uklonite stavke bez fotografija da biste poslali porudžbinu.",
+    payNote: "Plaćanje pri preuzimanju.", hintEditor: "Lične podatke unosite samo jednom, na kraju porudžbine.", hintEditorMore: "Izaberite fotografije i opcije da biste nastavili.",
+    photosWord: "fotografija", photoWord1: "fotografija", textOnly: "Samo tekst",
+    hoursTitle: "Radno vreme", hoursWeek: "Ponedeljak – Petak", hoursWeekVal: "08–20 h", hoursSat: "Subota", hoursSatVal: "08–15 h",
+    infoAddress: "Adresa", infoPhone: "Telefon", infoIg: "Instagram",
     rights: "Sva prava zadržana.", pcs: "kom", each: "/ kom"
   },
   en: {
@@ -642,14 +848,29 @@ const STR = {
     hintReady: "Payment on collection. Ready in 1 working day.",
     hintMore: "Add photos and enter your name and phone to continue.",
     biggerMap: "Show larger map", hours: "Opening hours", hoursValue: "Monday – Saturday · 09:00 – 20:00",
+    cardMag: "Magnets + keychains", cardMagSub: "Magnets and keychains with your photo.", step2Mag: "Choose a product",
+    navHome: "Home", navProducts: "Products", navInfo: "Contact", navCart: "Cart",
+    productsTitle: "Products", infoTitle: "Contact", cartTitle: "Cart",
+    cartEmpty: "Your cart is empty", cartEmptySub: "Choose a product, add photos and put it in the cart.", browse: "Browse products",
+    addToCart: "Add to cart", added: "Added to cart", addMore: "Add more products", qty: "Quantity", fromPrice: "from",
+    cartData: "Your details", item1: "item", items: "items", removeItem: "Remove",
+    orderNow: "Order just this product", checkoutTitle: "Checkout",
+    buyNowNote: "You are ordering just this product. Enter your details once, below.",
+    buyNowNoteCart: "You are ordering just this product. The products already in your cart ({n}) stay saved.",
+    itemMissing: "The photos for this item were not kept after the page was closed. Remove the item and add it again.",
+    hintCart: "Enter your name and phone to place the order.", hintMissing: "Remove the items without photos to place the order.",
+    payNote: "Payment on collection.", hintEditor: "You enter your details only once, at checkout.", hintEditorMore: "Choose photos and options to continue.",
+    photosWord: "photos", photoWord1: "photo", textOnly: "Text only",
+    hoursTitle: "Opening hours", hoursWeek: "Monday – Friday", hoursWeekVal: "08–20 h", hoursSat: "Saturday", hoursSatVal: "08–15 h",
+    infoAddress: "Address", infoPhone: "Phone", infoIg: "Instagram",
     rights: "All rights reserved.", pcs: "pcs", each: "each"
   }
 };
 
 class Component extends DCLogic {
   state = {
-    photos: [], format: "10x15", delivery: "radnja", product: null, mug: "bela", mugQty: 1, mugText: "", mugFrame: "krug", mugVar: "", mugMode: "",
-    name: "", phone: "", address: "", note: "", sent: null, lang: "sr", uploadError: "", uploading: null, upErr: "", converting: null
+    photos: [], format: "10x15", delivery: "radnja", product: null, view: "home", cart: this.loadCart(), toast: "", mug: "bela", mugQty: 1, mugText: "", mugFrame: "krug", mugVar: "", mugMode: "",
+    name: "", phone: "", address: "", note: "", sent: null, buyNow: null, lang: "sr", uploadError: "", uploading: null, upErr: "", converting: null
   };
 
   dinars(n) { return n.toLocaleString("sr-RS") + " RSD"; }
@@ -982,8 +1203,8 @@ class Component extends DCLogic {
 
   /* Sends order + photos to the Apps Script backend. Retries reuse the same order id and
      payload, so a retry never fires a second email or a second orders row. */
-  runUpload(id, order, photos) {
-    this.pending = { id: id, order: order, photos: photos };
+  runUpload(id, order, photos, after) {
+    this.pending = { id: id, order: order, photos: photos, after: after };
     const guard = e => { e.preventDefault(); e.returnValue = ""; };
     window.addEventListener("beforeunload", guard);
     this.setState({ uploading: { done: 0, total: photos.length }, upErr: "" });
@@ -993,7 +1214,9 @@ class Component extends DCLogic {
         window.removeEventListener("beforeunload", guard);
         this.pending = null;
         const oid = realId || id;
+        if (after) after();
         this.setState({ uploading: null, sent: { id: oid } });
+        window.scrollTo(0, 0);
         this.rememberOrder(oid);
       })
       .catch(err => {
@@ -1031,11 +1254,276 @@ class Component extends DCLogic {
     return { ok: ok, text: ok ? t.qOk.replace("{f}", fmt.label) : t.qLow.replace("{f}", fmt.label) };
   }
 
+  /* Cart: one list of products, sent as ONE order with the customer's
+     details entered once at checkout. Photo files live in memory for this
+     visit; only the description is kept in localStorage, so after a reload
+     an item that needed photos is flagged and must be added again. */
+  loadCart() {
+    try {
+      const c = JSON.parse(localStorage.getItem(CART_KEY) || "[]");
+      return Array.isArray(c) ? c.filter(i => i && i.id && i.product) : [];
+    } catch (e) { return []; }
+  }
+
+  saveCart(c) {
+    try {
+      localStorage.setItem(CART_KEY, JSON.stringify(c.map(i => Object.assign({}, i, {
+        photos: (i.photos || []).map(p => ({ key: p.key, name: p.name, qty: p.qty }))
+      }))));
+    } catch (e) {}
+  }
+
+  updateCart(fn) {
+    this.setState(st => { const c = fn(st.cart); this.saveCart(c); return { cart: c }; });
+  }
+
+  /* Change the list the checkout is showing: the single "order now" item
+     or the cart. */
+  updateCheckout(fn) {
+    if (this.state.buyNow) this.setState(st => ({ buyNow: st.buyNow ? fn([st.buyNow])[0] || null : null }));
+    else this.updateCart(fn);
+  }
+
+  /* Snapshot of the product being edited, with everything the shop needs. */
+  makeItem() {
+    const s = this.state;
+    const mugSel = s.product === "solja";
+    const LIST = s.product === "kalendar" ? CAL_FORMATS : s.product === "magnet" ? MAG_FORMATS : FORMATS;
+    const mug = MUGS.find(m => m.id === s.mug) || MUGS[0];
+    const mugVar = mug.variants ? mug.variants.find(x => x.id === s.mugVar) : null;
+    const fmt = mugSel ? { id: mug.id, label: mug.name, price: mug.price } : (LIST.find(f => f.id === s.format) || LIST[0]);
+    const textMode = mugSel && s.mugMode === "tekst";
+    const title = mugSel
+      ? "Šolja — " + mug.name + (mugVar ? " (" + mugVar.name + ")" : "")
+      : (s.product === "kalendar" ? "Kalendar " : s.product === "foto" ? "Fotografije " : "") + fmt.label + " cm";
+    return {
+      id: "c" + Date.now() + Math.floor(Math.random() * 1000),
+      product: s.product,
+      title: title,
+      fmtId: fmt.id,
+      price: fmt.price,
+      bulk: fmt.bulk || 0,
+      qty: mugSel ? s.mugQty : 1,
+      mugMode: mugSel ? s.mugMode : "",
+      mugText: mugSel ? s.mugText.trim() : "",
+      photos: textMode ? [] : s.photos.map(p => ({ key: p.key, name: p.name, qty: p.qty, file: p.file, url: p.url }))
+    };
+  }
+
+  copiesOf(i) {
+    return i.product === "solja" ? i.qty : (i.photos || []).reduce((a, p) => a + p.qty, 0);
+  }
+
+  isMissing(i) {
+    return (i.photos || []).some(p => !p.file);
+  }
+
+  /* Prices for a list. The 100+ bulk price counts every print of the same
+     format across the whole order. */
+  priceItems(items) {
+    const per = {};
+    items.forEach(i => { if (i.product === "foto") per[i.fmtId] = (per[i.fmtId] || 0) + this.copiesOf(i); });
+    return items.map(i => {
+      const copies = this.copiesOf(i);
+      const bulk = i.product === "foto" && !!i.bulk && per[i.fmtId] >= BULK_FROM;
+      const unit = bulk ? i.bulk : i.price;
+      return { copies: copies, unit: unit, bulk: bulk, line: unit * copies };
+    });
+  }
+
+  clearEditor() {
+    return { photos: [], mugText: "", mugQty: 1, mugVar: "", mugMode: "", product: null };
+  }
+
+  /* One order for the whole list: one email, one order row, all photos
+     in one folder, each photo name prefixed with its item number. */
+  submitItems(items, single) {
+    const s = this.state;
+    const t = STR[s.lang] || STR.sr;
+    const needsAddress = s.delivery === "dostava";
+    const delLabel = needsAddress ? STR.sr.ship : STR.sr.pickup;
+    const priced = this.priceItems(items);
+    const total = priced.reduce((a, x) => a + x.line, 0);
+    const copies = priced.reduce((a, x) => a + x.copies, 0);
+    const multi = items.length > 1;
+    const id = "SQ-" + String(Math.floor(1000 + Math.random() * 9000));
+
+    const itemLines = [];
+    items.forEach((i, n) => {
+      const pr = priced[n];
+      const mugSel = i.product === "solja";
+      itemLines.push((n + 1) + ". " + i.title + " — " + pr.copies + " kom × " + this.dinars(pr.unit) + " = " + this.dinars(pr.line) + (pr.bulk ? " (akcijska cena od " + BULK_FROM + " kom)" : ""));
+      if (mugSel && i.mugMode === "tekst") itemLines.push("   Bez fotografije — samo tekst");
+      if (mugSel) itemLines.push("   Tekst na šolji: " + (i.mugText || "—"));
+      (i.photos || []).forEach(p => itemLines.push(mugSel ? "   · " + p.name : "   · " + p.name + " — " + p.qty + " kom"));
+    });
+
+    const lines = [
+      "Porudžbina " + id, "",
+      "Ime: " + s.name.trim(),
+      "Telefon: " + s.phone.trim(),
+      "Preuzimanje: " + delLabel,
+      needsAddress ? "Adresa: " + s.address.trim() : null,
+      "",
+      "Proizvodi:",
+      ...itemLines,
+      "",
+      "Ukupno: " + this.dinars(total),
+      s.note.trim() ? "Napomena: " + s.note.trim() : null
+    ].filter(x => x !== null);
+
+    fetch("https://formsubmit.co/ajax/" + ORDER_EMAIL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        _subject: "Porudžbina " + id + " — Studio Square",
+        _template: "table",
+        _captcha: "false",
+        Porudzbina: id,
+        Ime: s.name.trim(),
+        Telefon: s.phone.trim(),
+        Preuzimanje: delLabel,
+        Adresa: needsAddress ? s.address.trim() : "—",
+        Proizvodi: itemLines.join("\n"),
+        BrojStavki: String(items.length),
+        Ukupno: this.dinars(total),
+        Napomena: s.note.trim() || "—",
+        Detalji: lines.join("\n")
+      })
+    }).catch(() => {});
+
+    const after = single
+      ? () => this.setState(Object.assign({ buyNow: null }, this.clearEditor()))
+      : () => { this.saveCart([]); this.setState({ cart: [] }); };
+
+    if (!window.SS_BACKEND) { after(); this.setState({ sent: { id: id } }); window.scrollTo(0, 0); return; }
+
+    const photos = [];
+    /* Compact product list for the admin, carried in the order's note
+       (no database change needed). f = number of the first photo file in
+       the order folder (0001-…), c = how many photos belong to the item. */
+    const orderItems = [];
+    items.forEach((i, n) => {
+      const pr = priced[n];
+      const it = { n: n + 1, p: i.product, t: i.title, q: pr.copies, u: pr.unit, l: pr.line, f: photos.length + 1, c: (i.photos || []).length };
+      if (pr.bulk) it.b = 1;
+      if (i.product === "solja") { it.mm = i.mugMode === "tekst" ? "tekst" : "foto"; if (i.mugText) it.mt = i.mugText; }
+      orderItems.push(it);
+      (i.photos || []).forEach(p => photos.push({
+        key: i.id + "-" + p.key,
+        name: multi ? "S" + (n + 1) + " " + i.title + " - " + p.name : p.name,
+        qty: i.product === "solja" ? i.qty : p.qty,
+        file: p.file,
+        url: p.url
+      }));
+    });
+
+    const format = items.map(i => i.title).join(" + ");
+    this.runUpload(id, {
+      full_name: s.name.trim(),
+      phone: s.phone.trim(),
+      address: needsAddress ? s.address.trim() : "",
+      /* customer's note, then the readable product list, then the same list
+         as data for the admin ([SS]); the admin shows only the first part */
+      note: [s.note.trim(), "[Proizvodi]\n" + itemLines.join("\n") + "\n[SS]" + JSON.stringify(orderItems)].filter(Boolean).join("\n\n"),
+      photo_format: format.length > 240 ? format.slice(0, 237) + "…" : format,
+      photo_quantity: copies,
+      total_price: total,
+      photo_count: photos.length
+    }, photos, after);
+  }
+
+  go(view) {
+    this.setState({ view: view, product: null, sent: null, buyNow: null });
+    window.scrollTo(0, 0);
+  }
+
+  flash(msg) {
+    clearTimeout(this._toastT);
+    this.setState({ toast: msg });
+    this._toastT = setTimeout(() => this.setState({ toast: "" }), 2600);
+  }
+
+  checkoutVals(s, t, canAdd, needsAddress) {
+    const single = !!s.buyNow;
+    const items = single ? [s.buyNow] : s.cart;
+    const priced = this.priceItems(items);
+    const missing = items.some(i => this.isMissing(i));
+    const detailsOk = !!s.name.trim() && !!s.phone.trim() && (!needsAddress || !!s.address.trim());
+    const ok = items.length > 0 && !missing && detailsOk && !s.uploading;
+    const photoCount = n => n + " " + (n === 1 ? t.photoWord1 : t.photosWord);
+    return {
+      checkoutTitle: single ? t.checkoutTitle : t.cartTitle,
+      buyNowNote: s.cart.length ? t.buyNowNoteCart.replace("{n}", s.cart.length) : t.buyNowNote,
+      backToEditor: () => { this.setState({ buyNow: null }); window.scrollTo(0, 0); },
+      addMore: () => {
+        if (single) {
+          const item = s.buyNow;
+          this.updateCart(c => c.concat([item]));
+          this.setState(Object.assign(this.clearEditor(), { buyNow: null, view: "products" }));
+          window.scrollTo(0, 0);
+          this.flash(t.added);
+        } else this.go("products");
+      },
+      cartHasItems: items.length > 0,
+      cartEmpty: items.length === 0,
+      cartBadge: String(s.cart.length),
+      cartItems: items.map((i, n) => {
+        const pr = priced[n];
+        const mugSel = i.product === "solja";
+        const ph = i.photos || [];
+        const lost = this.isMissing(i);
+        const one = !mugSel && ph.length === 1;
+        const setQty = d => this.updateCheckout(c => c.map(x => {
+          if (x.id !== i.id) return x;
+          if (x.product === "solja") return Object.assign({}, x, { qty: Math.max(1, x.qty + d) });
+          return Object.assign({}, x, { photos: x.photos.map((p, k) => k === 0 ? Object.assign({}, p, { qty: Math.max(1, p.qty + d) }) : p) });
+        }));
+        return {
+          key: i.id,
+          title: i.title,
+          detail: mugSel
+            ? (i.mugMode === "tekst" ? t.textOnly : photoCount(ph.length))
+            : one ? pr.copies + " " + t.pcs : pr.copies + " " + t.pcs + " · " + photoCount(ph.length),
+          hasText: mugSel && !!i.mugText,
+          textLine: mugSel && i.mugText ? "„" + i.mugText + "“" : "",
+          qty: mugSel ? i.qty : one ? ph[0].qty : pr.copies,
+          showQty: !lost && (mugSel || one),
+          lineTotal: this.dinars(pr.line),
+          unitLabel: this.dinars(pr.unit) + " " + t.each,
+          missing: lost,
+          canRemove: !single,
+          boxStyle: "position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:12px 14px;padding:12px " + (single ? "12px" : "48px") + " 12px 12px;border-radius:18px;background:#fff;border:1px solid " + (lost ? "#f0c9c9" : "#e2efef"),
+          hasThumbs: ph.some(p => p.url),
+          noThumbs: !ph.some(p => p.url),
+          thumbs: ph.filter(p => p.url).slice(0, 3).map((p, k) => ({ key: i.id + "-" + k, style: "width:44px;height:44px;border-radius:10px;flex:none;background:#e6f7f7 center/cover no-repeat url('" + p.url + "');box-shadow:0 0 0 2px #fff" + (k ? ";margin-left:-12px" : "") })),
+          initial: (i.title || "?").charAt(0),
+          inc: () => setQty(1),
+          dec: () => setQty(-1),
+          remove: () => this.updateCart(c => c.filter(x => x.id !== i.id))
+        };
+      }),
+      cartTotal: this.dinars(priced.reduce((a, x) => a + x.line, 0)),
+      cartBulk: priced.some(x => x.bulk),
+      cartCountLabel: items.length + " " + (items.length === 1 ? t.item1 : t.items),
+      cartLeadTime: items.some(i => i.product === "solja") ? t.leadTimeMug : t.leadTime,
+      cartHint: missing ? t.hintMissing : !detailsOk ? t.hintCart : t.payNote,
+      cartCannotSubmit: !ok,
+      cartSubmitStyle: [
+        "border:0;border-radius:999px;padding:17px 24px;font-family:var(--font-body);font-size:17px;font-weight:700;width:100%",
+        ok ? "background:#48D1CC;color:#08454a;cursor:pointer;box-shadow:0 8px 22px rgba(72,209,204,.4)"
+           : "background:#d6e8e8;color:#7d9599;cursor:not-allowed"
+      ].join(";"),
+      cartSubmit: () => { if (ok) this.submitItems(items, single); }
+    };
+  }
+
   renderVals() {
     const s = this.state;
     const t = STR[s.lang] || STR.sr;
     const cal = s.product === "kalendar";
-    const LIST = cal ? CAL_FORMATS : FORMATS;
+    const mag = s.product === "magnet";
+    const LIST = cal ? CAL_FORMATS : mag ? MAG_FORMATS : FORMATS;
     const mugSel = s.product === "solja";
     const mug = MUGS.find(m => m.id === s.mug) || MUGS[0];
     const fmt = mugSel ? { id: mug.id, label: mug.name, price: mug.price } : (LIST.find(f => f.id === s.format) || LIST[0]);
@@ -1050,16 +1538,59 @@ class Component extends DCLogic {
     const needsAddress = s.delivery === "dostava";
     const textMode = mugSel && s.mugMode === "tekst";
     const hasContent = mugSel && !s.mugMode ? false : textMode ? !!s.mugText.trim() : s.photos.length > 0;
-    const ready = (!mugSel || !mug.variants || !!mugVar) && hasContent && s.name.trim() && s.phone.trim() && (!needsAddress || s.address.trim());
-    const delLabel = del.id === "dostava" ? t.ship : t.pickup;
+    const canAdd = !s.uploading && hasContent && (!mugSel || !mug.variants || !!mugVar);
 
     return {
       t,
       langLabel: s.lang === "sr" ? "EN" : "SR",
       toggleLang: () => this.setState({ lang: s.lang === "sr" ? "en" : "sr" }),
 
-      editing: !s.sent && !!s.product,
-      atHome: !s.sent && !s.product,
+      editing: !s.sent && !!s.product && !s.buyNow,
+      atHome: !s.sent && !s.product && s.view === "home",
+      atProducts: !s.sent && !s.product && s.view === "products",
+      atInfo: !s.sent && !s.product && s.view === "info",
+      atCheckout: !s.sent && (!!s.buyNow || (!s.product && s.view === "cart")),
+      isBuyNow: !!s.buyNow,
+      pickMag: () => this.setState({ product: "magnet", format: MAG_FORMATS[0].id }, () => this.toStep1()),
+      fromFoto: t.fromPrice + " " + this.dinars(Math.min.apply(null, FORMATS.map(f => f.price))),
+      fromCal: t.fromPrice + " " + this.dinars(Math.min.apply(null, CAL_FORMATS.map(f => f.price))),
+      fromMug: t.fromPrice + " " + this.dinars(Math.min.apply(null, MUGS.map(f => f.price))),
+      fromMag: t.fromPrice + " " + this.dinars(Math.min.apply(null, MAG_FORMATS.map(f => f.price))),
+      navHome: () => this.go("home"),
+      navProducts: () => this.go("products"),
+      navInfo: () => this.go("info"),
+      navCart: () => this.go("cart"),
+      navHomeColor: !s.product && s.view === "home" ? "#0a6b6b" : "#6b8589",
+      navProductsColor: s.product || s.view === "products" ? "#0a6b6b" : "#6b8589",
+      navInfoColor: !s.product && s.view === "info" ? "#0a6b6b" : "#6b8589",
+      navCartColor: !s.product && s.view === "cart" ? "#0a6b6b" : "#6b8589",
+      navHomeBg: !s.product && s.view === "home" ? "#e6f7f7" : "transparent",
+      navProductsBg: s.product || s.view === "products" ? "#e6f7f7" : "transparent",
+      navInfoBg: !s.product && s.view === "info" ? "#e6f7f7" : "transparent",
+      navCartBg: !s.product && s.view === "cart" ? "#e6f7f7" : "transparent",
+      ...this.checkoutVals(s, t, canAdd, needsAddress),
+      toast: s.toast,
+      hasToast: !!s.toast,
+      canAdd: canAdd,
+      cantAdd: !canAdd,
+      addToCart: () => {
+        if (!canAdd) return;
+        const item = this.makeItem();
+        this.updateCart(c => c.concat([item]));
+        this.setState(Object.assign(this.clearEditor(), { view: "cart" }));
+        window.scrollTo(0, 0);
+        this.flash(t.added);
+      },
+      orderNow: () => {
+        if (!canAdd) return;
+        this.setState({ buyNow: this.makeItem() });
+        window.scrollTo(0, 0);
+      },
+      orderNowStyle: [
+        "border:2px solid #48D1CC;border-radius:999px;padding:14px 24px;font-family:var(--font-body);font-size:16px;font-weight:700;width:100%",
+        canAdd ? "background:#fff;color:#0a6b6b;cursor:pointer" : "background:#fff;border-color:#d6e8e8;color:#8ba3a6;cursor:not-allowed"
+      ].join(";"),
+      editorHint: canAdd ? t.hintEditor : t.hintEditorMore,
       isCal: cal,
       calNoteA: t.calNote.split(". ")[0] + ".",
       calNoteB: t.calNote.split(". ").slice(1).join(". "),
@@ -1093,7 +1624,6 @@ class Component extends DCLogic {
         style: this.pill(s.mugMode === id, "flex:1;flex-direction:row;justify-content:center;align-items:center;text-align:center;border-radius:999px;font-size:15px"),
         select: () => this.setState({ mugMode: id })
       })),
-      dataStep: mugSel ? "4" : "3",
       zoomOpen: !!s.zoom,
       zoomUrl: s.zoom ? s.zoom.url : "",
       zoomName: s.zoom ? s.zoom.name : "",
@@ -1121,12 +1651,12 @@ class Component extends DCLogic {
       pickMug: () => this.setState({ product: "solja" }, () => this.toStep1()),
       step1Label: mugSel ? t.step1Mug.replace(/ za svoju šolju$| for your mug$/, "") : cal ? t.step1Cal : t.step1,
       step1Tail: mugSel ? (s.lang === "en" ? " for your mug" : " za svoju šolju") : "",
-      step2Label: mugSel ? t.step2Mug : cal ? t.step2Cal : t.step2,
+      step2Label: mugSel ? t.step2Mug : cal ? t.step2Cal : mag ? t.step2Mag : t.step2,
       pickFoto: () => this.setState({ product: "foto", format: "10x15" }),
       pickCal: () => this.setState({ product: "kalendar", format: CAL_FORMATS[0].id }, () => this.toStep1()),
       goHome: () => this.setState({ product: null }),
       sent: !!s.sent,
-      reset: () => this.setState({ photos: [], name: "", phone: "", address: "", note: "", sent: null, product: null, mugQty: 1, mugText: "" }),
+      reset: () => { this.setState(Object.assign(this.clearEditor(), { name: "", phone: "", address: "", note: "", sent: null, buyNow: null, view: "home" })); window.scrollTo(0, 0); },
 
       cartCount: copies,
       readyNote: s.readyNote || "",
@@ -1138,7 +1668,7 @@ class Component extends DCLogic {
         (s.uploading && s.uploading.total ? Math.round(s.uploading.done / s.uploading.total * 100) : 0) + "%",
       upErr: !!s.upErr,
       upErrText: s.upErr,
-      retryUpload: () => { const p = this.pending; if (p) this.runUpload(p.id, p.order, p.photos); else this.setState({ upErr: "" }); },
+      retryUpload: () => { const p = this.pending; if (p) this.runUpload(p.id, p.order, p.photos, p.after); else this.setState({ upErr: "" }); },
       bulkActive: !!bulk,
       promoTitleA: t.promoTitle.split("|")[0],
       promoTitleB: t.promoTitle.split("|")[1],
@@ -1199,86 +1729,16 @@ class Component extends DCLogic {
       copiesLabel: copies + " " + t.pcs,
       unitLabel: this.dinars(unit) + " " + t.each,
       printsTotal: this.dinars(prints),
-      deliveryFeeLabel: "",
       total: this.dinars(total),
 
-      cannotSubmit: !ready || !!s.uploading,
       showUpload: !!s.uploading,
       upText: s.uploading ? t.upProgress + " " + s.uploading.done + " / " + s.uploading.total : "",
       upPct: s.uploading && s.uploading.total ? Math.round(100 * s.uploading.done / s.uploading.total) + "%" : "0%",
-      submitLabel: t.submit,
       submitStyle: [
         "border:0;border-radius:999px;padding:17px 24px;font-family:var(--font-body);font-size:17px;font-weight:700;width:100%",
-        ready ? "background:#48D1CC;color:#08454a;cursor:pointer;box-shadow:0 8px 22px rgba(72,209,204,.4)"
-              : "background:#dbeaea;color:#8ba3a6;cursor:not-allowed"
-      ].join(";"),
-      hint: ready ? t.hintReady : t.hintMore,
-
-      submit: () => {
-        if (!ready) return;
-        const id = "SQ-" + String(Math.floor(1000 + Math.random() * 9000));
-        const lines = [
-          "Porudžbina " + id, "",
-          "Ime: " + s.name.trim(),
-          "Telefon: " + s.phone.trim(),
-          "Preuzimanje: " + delLabel,
-          needsAddress ? "Adresa: " + s.address.trim() : null,
-          "Format: " + fmtName,
-          "Cena po komadu: " + this.dinars(unit) + (bulk ? " (akcijska cena od " + BULK_FROM + " kom)" : ""), "",
-          "Fotografije:",
-          ...(mugSel
-            ? s.photos.map(p => "· " + p.name)
-            : s.photos.map(p => "· " + p.name + " — " + p.qty + " kom")),
-          mugSel ? "Broj šolja: " + s.mugQty : null,
-          mugSel ? "Tekst na šolji: " + (s.mugText.trim() || "—") : null,
-          "",
-          "Ukupno: " + this.dinars(total),
-          s.note.trim() ? "Napomena: " + s.note.trim() : null
-        ].filter(Boolean);
-        fetch("https://formsubmit.co/ajax/" + ORDER_EMAIL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Accept: "application/json" },
-          body: JSON.stringify({
-            _subject: "Porudžbina " + id + " — Studio Square",
-            _template: "table",
-            _captcha: "false",
-            Porudzbina: id,
-            Ime: s.name.trim(),
-            Telefon: s.phone.trim(),
-            Preuzimanje: delLabel,
-            Adresa: needsAddress ? s.address.trim() : "—",
-            Format: fmtName,
-            CenaPoKomadu: this.dinars(unit) + (bulk ? " (akcija 100+)" : ""),
-            Fotografije: mugSel
-              ? s.photos.map(p => p.name).join("\n") + "\nBroj šolja: " + s.mugQty + "\nTekst na šolji: " + (s.mugText.trim() || "—")
-              : s.photos.map(p => p.name + " — " + p.qty + " kom").join("\n"),
-            Ukupno: this.dinars(total),
-            Napomena: s.note.trim() || "—",
-            Detalji: lines.join("\n")
-          })
-        }).catch(() => {});
-
-        /* Google Apps Script: Sheets row -> private Drive folder per order.
-           Runs after the email so a storage problem never loses the order. */
-        if (!window.SS_BACKEND) { this.setState({ sent: { id: id } }); return; }
-
-        this.runUpload(id, {
-          full_name: s.name.trim(),
-          phone: s.phone.trim(),
-          address: needsAddress ? s.address.trim() : "",
-          note: mugSel
-            ? [s.note.trim(), textMode ? "Bez fotografije — samo tekst" : null, "Tekst na šolji: " + (s.mugText.trim() || "—")].filter(Boolean).join("\n")
-            : s.note.trim(),
-          photo_format: fmtName,
-          photo_quantity: copies,
-          total_price: total,
-          photo_count: textMode ? 0 : s.photos.length
-        }, textMode ? [] : mugSel
-          /* each photo goes on every mug: copies = number of mugs; the frame
-             travels in the file name so the admin sees it per photo */
-          ? s.photos.map(p => Object.assign({}, p, { qty: s.mugQty, name: p.name }))
-          : s.photos);
-      }
+        canAdd ? "background:#48D1CC;color:#08454a;cursor:pointer;box-shadow:0 8px 22px rgba(72,209,204,.4)"
+               : "background:#dbeaea;color:#8ba3a6;cursor:not-allowed"
+      ].join(";")
     };
   }
 }
