@@ -470,6 +470,19 @@
         </section>
 
         <section style="border:1px solid #c9eded;border-radius:24px;background:#f7fdfd;padding:22px;display:flex;flex-direction:column;gap:14px">
+          <span style="font-size:14px;font-weight:700;color:#0a6b6b">{{ t.summaryTitle }}</span>
+          <div style="display:flex;flex-direction:column;gap:10px;margin-top:-4px">
+            <sc-for list="{{ summaryRows }}" as="r" hint-placeholder-count="2">
+              <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;color:#3d5a5e">
+                <span style="display:flex;flex-direction:column;gap:2px;min-width:0">
+                  <span style="font-weight:600;color:#15262a;line-height:1.35;text-wrap:pretty">{{ r.name }}</span>
+                  <span>{{ r.qtyUnit }}</span>
+                </span>
+                <span style="font-weight:700;color:#15262a;white-space:nowrap">{{ r.line }}</span>
+              </div>
+            </sc-for>
+          </div>
+          <div style="height:1px;background:#d6ecec"></div>
           <sc-if value="{{ cartBulk }}" hint-placeholder-val="{{ false }}">
             <p style="margin:0;font-size:13px;line-height:1.5;color:#6b8589">* {{ t.bulkBadge }}</p>
           </sc-if>
@@ -521,15 +534,26 @@
       <input id="photo-input" type="file" accept="{{ photoAccept }}" multiple="{{ true }}" onChange="{{ onFiles }}">
 
       <sc-if value="{{ isConverting }}" hint-placeholder-val="{{ false }}">
-        <div role="status" aria-live="polite" style="display:flex;flex-direction:column;gap:10px;padding:14px 16px;border:2px solid #48D1CC;border-radius:18px;background:#f7fdfd">
-          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px">
-            <span style="font-size:15px;font-weight:700;color:#15262a">{{ t.prepTitle }}</span>
-            <span style="font-size:14px;font-weight:700;color:#0a6b6b;white-space:nowrap">{{ convertingLabel }}</span>
+        <div style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(8,69,74,.45)">
+          <div role="status" aria-live="polite" style="width:100%;max-width:420px;display:flex;flex-direction:column;gap:14px;padding:26px 22px;border-radius:24px;background:#fff;box-shadow:0 18px 50px rgba(8,69,74,.25);text-align:center">
+            <span style="font-family:var(--font-heading);font-size:clamp(18px,5vw,22px);font-weight:700;color:#15262a">{{ t.sendTitle }}</span>
+            <span style="font-size:15px;font-weight:700;color:#0a6b6b">{{ convertingLabel }}</span>
+            <div role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ convertingPctNum }}" aria-label="{{ t.sendTitle }}" style="height:12px;border-radius:999px;background:#e6f7f7;overflow:hidden">
+              <div style="height:100%;border-radius:999px;background:#48D1CC;transition:width .3s ease;width:{{ convertingPct }}"></div>
+            </div>
+            <span style="font-size:14px;line-height:1.5;font-weight:600;color:#3d5a5e">{{ t.sendWarn }}</span>
           </div>
-          <div style="height:10px;border-radius:999px;background:#e6f7f7;overflow:hidden">
-            <div style="height:100%;border-radius:999px;background:#48D1CC;transition:width .3s ease;width:{{ convertingPct }}"></div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ prepDoneOpen }}" hint-placeholder-val="{{ false }}">
+        <div onClick="{{ closePrepDone }}" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(8,69,74,.45)">
+          <div role="status" aria-live="polite" style="width:100%;max-width:420px;display:flex;flex-direction:column;align-items:center;gap:14px;padding:26px 22px;border-radius:24px;background:#fff;box-shadow:0 18px 50px rgba(8,69,74,.25);text-align:center">
+            <div style="width:48px;height:48px;border-radius:999px;background:#0e9c9c;color:#fff;display:grid;place-items:center;font-size:22px">✓</div>
+            <span style="font-family:var(--font-heading);font-size:clamp(18px,5vw,22px);font-weight:700;color:#15262a">{{ prepDoneText }}</span>
+            <div style="width:100%;height:12px;border-radius:999px;background:#48D1CC"></div>
+            <button type="button" onClick="{{ closePrepDone }}" style="padding:12px 26px;border:0;border-radius:999px;background:#48D1CC;color:#08454a;font-family:var(--font-body);font-size:15px;font-weight:700;cursor:pointer">{{ t.ok }}</button>
           </div>
-          <span style="font-size:13px;line-height:1.5;font-weight:600;color:#3d5a5e">{{ t.upWarn }}</span>
         </div>
       </sc-if>
 
@@ -820,7 +844,7 @@ const STR = {
     fName: "Ime i prezime", phName: "Marija Petrović", fPhone: "Telefon",
     fAddress: "Adresa za dostavu", phAddress: "Ulica i broj, grad, poštanski broj",
     fNote: "Napomena", phNote: "",
-    srcDevice: "Računar ili telefon", close: "Zatvori", pickSource: "Odakle dodajete fotografije?", leadTime: "Rok izrade je 1 dan", leadTimeMug: "Rok izrade je 2 dana", cardMug: "Šolje", cardMugSub: "Šolja sa vašim fotografijama i tekstom.", step1Mug: "Odaberite motiv za svoju šolju", step2Mug: "Izaberite model šolje", mugText: "Tekst ili posveta koju želite na šolji (opciono)", mugTextPh: "npr. Za najbolju mamu", mugQty: "Količina", mugFrame: "Izaberite oblik fotografije na šolji", mugModeQ: "Šta želite na šolji?", mugModePhoto: "Fotografije na šolji", mugModeText: "Samo tekst", mugTextFree: "Tekst ili posveta koju želite na šolji (opciono, besplatno)", mugTextReq: "Tekst ili posveta koju želite na šolji", pickVariant: "Izaberite varijantu", mugNote: "Sve izabrane fotografije štampaju se na jednu šolju.", calCrop: "Ukoliko fotografija nije istog oblika kao odabrani kalendar, deo fotografije može biti isečen.", qOk: "Dobra rezolucija za {f} cm", qLow: "Niža rezolucija za {f} cm — štampa može biti manje oštra", homeTitle: "Izaberite svoj proizvod", cardFoto: "Fotografije", cardFotoSub: "Sačuvaj svoje omiljene uspomene", cardCal: "Kalendari", cardCalSub: "Tvoje uspomene tokom cele godine", back: "Nazad", step1Cal: "Izaberite fotografije za kalendar", step2Cal: "Izaberite format kalendara", calNote: "Jedna fotografija je jedan kalendar. Broj komada birate uz svaku fotografiju.", upProgress: "Šaljemo fotografije:", upWarn: "Molimo vas, ne zatvarajte aplikaciju dok se otpremanje ne završi.", upTitle: "Otpremanje fotografija je u toku", upOf: "od", upSendingOrder: "Šaljemo porudžbinu…", prepTitle: "Učitavanje fotografija je u toku", pickedOk: "Fotografije su učitane ({n}). Možete nastaviti.", sentOk: "Sve fotografije su uspešno otpremljene ({n}).", sending: "Slanje u toku…", uploadingTitle: "Šaljemo fotografije", uploadingHint: "Ne zatvarajte stranicu dok se slanje ne završi.", uploadFailTitle: "Slanje nije uspelo", uploadFailBody: "Fotografije nisu sačuvane. Pokušajte ponovo ili nas pozovite — porudžbinu primamo i telefonom.", retry: "Pokušaj ponovo", callUs: "Pozovite nas", promoTitle: "Za porudžbine od 100 ili više fotografija|važe snižene cene:", bulkBadge: "Akcijska cena za 100+ fotografija je primenjena", ticker: "AKCIJA • Poruči 100+ fotografija i ostvari popust •",
+    srcDevice: "Računar ili telefon", close: "Zatvori", pickSource: "Odakle dodajete fotografije?", leadTime: "Rok izrade je 1 dan", leadTimeMug: "Rok izrade je 2 dana", cardMug: "Šolje", cardMugSub: "Šolja sa vašim fotografijama i tekstom.", step1Mug: "Odaberite motiv za svoju šolju", step2Mug: "Izaberite model šolje", mugText: "Tekst ili posveta koju želite na šolji (opciono)", mugTextPh: "npr. Za najbolju mamu", mugQty: "Količina", mugFrame: "Izaberite oblik fotografije na šolji", mugModeQ: "Šta želite na šolji?", mugModePhoto: "Fotografije na šolji", mugModeText: "Samo tekst", mugTextFree: "Tekst ili posveta koju želite na šolji (opciono, besplatno)", mugTextReq: "Tekst ili posveta koju želite na šolji", pickVariant: "Izaberite varijantu", mugNote: "Sve izabrane fotografije štampaju se na jednu šolju.", calCrop: "Ukoliko fotografija nije istog oblika kao odabrani kalendar, deo fotografije može biti isečen.", qOk: "Dobra rezolucija za {f} cm", qLow: "Niža rezolucija za {f} cm — štampa može biti manje oštra", homeTitle: "Izaberite svoj proizvod", cardFoto: "Fotografije", cardFotoSub: "Sačuvaj svoje omiljene uspomene", cardCal: "Kalendari", cardCalSub: "Tvoje uspomene tokom cele godine", back: "Nazad", step1Cal: "Izaberite fotografije za kalendar", step2Cal: "Izaberite format kalendara", calNote: "Jedna fotografija je jedan kalendar. Broj komada birate uz svaku fotografiju.", upProgress: "Šaljemo fotografije:", upWarn: "Molimo vas, ne zatvarajte aplikaciju dok se otpremanje ne završi.", upTitle: "Otpremanje fotografija je u toku", upOf: "od", upSendingOrder: "Šaljemo porudžbinu…", prepTitle: "Učitavanje fotografija je u toku", sendTitle: "Slanje fotografija", sendWarn: "Molimo vas, ne zatvarajte aplikaciju dok se fotografije šalju.", sendDone: "Fotografije su uspešno poslate ({n}).", ok: "U redu", summaryTitle: "Pregled porudžbine", pickedOk: "Fotografije su učitane ({n}). Možete nastaviti.", sentOk: "Sve fotografije su uspešno otpremljene ({n}).", sending: "Slanje u toku…", uploadingTitle: "Šaljemo fotografije", uploadingHint: "Ne zatvarajte stranicu dok se slanje ne završi.", uploadFailTitle: "Slanje nije uspelo", uploadFailBody: "Fotografije nisu sačuvane. Pokušajte ponovo ili nas pozovite — porudžbinu primamo i telefonom.", retry: "Pokušaj ponovo", callUs: "Pozovite nas", promoTitle: "Za porudžbine od 100 ili više fotografija|važe snižene cene:", bulkBadge: "Akcijska cena za 100+ fotografija je primenjena", ticker: "AKCIJA • Poruči 100+ fotografija i ostvari popust •",
     socialHelp: "Otvorite naš profil, sačuvajte željene fotografije na svoj telefon ili računar, a zatim ih dodajte preko opcije „Računar ili telefon“.",
     socialOpenIg: "Otvori Instagram", socialOpenFb: "Otvori Facebook",
     pickupNote: "Za Novi Sad i okolinu do 40 km — porudžbinu možete preuzeti lično.",
@@ -857,7 +881,7 @@ const STR = {
     fName: "Full name", phName: "Maria Petrovic", fPhone: "Phone",
     fAddress: "Delivery address", phAddress: "Street and number, city, postal code",
     fNote: "Note", phNote: "",
-    srcDevice: "Computer or phone", close: "Close", pickSource: "Where are the photos from?", leadTime: "Ready in 1 day", leadTimeMug: "Ready in 2 days", cardMug: "Mugs", cardMugSub: "A mug with your photos and text.", step1Mug: "Choose a design for your mug", step2Mug: "Choose a mug model", mugText: "Text or dedication for the mug (optional)", mugTextPh: "e.g. For the best mum", mugQty: "Quantity", mugFrame: "Choose the photo shape on the mug", mugModeQ: "What would you like on the mug?", mugModePhoto: "Photos on the mug", mugModeText: "Text only", mugTextFree: "Text or dedication for the mug (optional, free)", mugTextReq: "Text or dedication for the mug", pickVariant: "Choose a variant", mugNote: "All chosen photos are printed on one mug.", calCrop: "If the photo is not the same shape as the chosen calendar, part of it may be cropped.", qOk: "Good resolution for {f} cm", qLow: "Lower resolution for {f} cm — the print may be less sharp", homeTitle: "What would you like to order?", cardFoto: "Photos", cardFotoSub: "Photo prints in six formats, from 9 × 13 to 30 × 40 cm.", cardCal: "Calendars", cardCalSub: "A wall calendar with your photo, in three formats.", back: "Back", step1Cal: "Choose photos for your calendar", step2Cal: "Choose a calendar format", calNote: "One photo makes one calendar. Choose the number of copies next to each photo.", upProgress: "Uploading photos:", upWarn: "Please do not close the app until the upload has finished.", upTitle: "Uploading your photos", upOf: "of", upSendingOrder: "Sending your order…", prepTitle: "Loading your photos", pickedOk: "Photos loaded ({n}). You can continue.", sentOk: "All photos were uploaded successfully ({n}).", sending: "Sending…", uploadingTitle: "Uploading photos", uploadingHint: "Please keep this page open until the upload finishes.", uploadFailTitle: "Upload failed", uploadFailBody: "Your photos were not saved. Please try again or call us — we take orders by phone too.", retry: "Try again", callUs: "Call us", promoTitle: "Orders of 100 photos or more|get reduced prices:", bulkBadge: "Bulk price for 100+ photos applied", ticker: "SALE • Order 100+ photos and get a discount •",
+    srcDevice: "Computer or phone", close: "Close", pickSource: "Where are the photos from?", leadTime: "Ready in 1 day", leadTimeMug: "Ready in 2 days", cardMug: "Mugs", cardMugSub: "A mug with your photos and text.", step1Mug: "Choose a design for your mug", step2Mug: "Choose a mug model", mugText: "Text or dedication for the mug (optional)", mugTextPh: "e.g. For the best mum", mugQty: "Quantity", mugFrame: "Choose the photo shape on the mug", mugModeQ: "What would you like on the mug?", mugModePhoto: "Photos on the mug", mugModeText: "Text only", mugTextFree: "Text or dedication for the mug (optional, free)", mugTextReq: "Text or dedication for the mug", pickVariant: "Choose a variant", mugNote: "All chosen photos are printed on one mug.", calCrop: "If the photo is not the same shape as the chosen calendar, part of it may be cropped.", qOk: "Good resolution for {f} cm", qLow: "Lower resolution for {f} cm — the print may be less sharp", homeTitle: "What would you like to order?", cardFoto: "Photos", cardFotoSub: "Photo prints in six formats, from 9 × 13 to 30 × 40 cm.", cardCal: "Calendars", cardCalSub: "A wall calendar with your photo, in three formats.", back: "Back", step1Cal: "Choose photos for your calendar", step2Cal: "Choose a calendar format", calNote: "One photo makes one calendar. Choose the number of copies next to each photo.", upProgress: "Uploading photos:", upWarn: "Please do not close the app until the upload has finished.", upTitle: "Uploading your photos", upOf: "of", upSendingOrder: "Sending your order…", prepTitle: "Loading your photos", sendTitle: "Sending photos", sendWarn: "Please do not close the app while the photos are being sent.", sendDone: "Photos sent successfully ({n}).", ok: "OK", summaryTitle: "Order summary", pickedOk: "Photos loaded ({n}). You can continue.", sentOk: "All photos were uploaded successfully ({n}).", sending: "Sending…", uploadingTitle: "Uploading photos", uploadingHint: "Please keep this page open until the upload finishes.", uploadFailTitle: "Upload failed", uploadFailBody: "Your photos were not saved. Please try again or call us — we take orders by phone too.", retry: "Try again", callUs: "Call us", promoTitle: "Orders of 100 photos or more|get reduced prices:", bulkBadge: "Bulk price for 100+ photos applied", ticker: "SALE • Order 100+ photos and get a discount •",
     socialHelp: "Open our profile, save the photos you want to your phone or computer, then add them with the “Computer or phone” option.",
     socialOpenIg: "Open Instagram", socialOpenFb: "Open Facebook",
     pickupNote: "For Novi Sad and up to 40 km around — you can collect your order in person.",
@@ -887,7 +911,7 @@ const STR = {
 class Component extends DCLogic {
   state = {
     photos: [], format: "10x15", delivery: "radnja", product: null, view: "home", cart: this.loadCart(), toast: "", mug: "bela", mugQty: 1, mugText: "", mugFrame: "krug", mugVar: "", mugMode: "",
-    name: "", phone: "", address: "", note: "", sent: null, buyNow: null, lang: "sr", uploadError: "", uploading: null, upErr: "", converting: null, picked: 0
+    name: "", phone: "", address: "", note: "", sent: null, buyNow: null, lang: "sr", uploadError: "", uploading: null, upErr: "", converting: null, picked: 0, prepDone: 0
   };
 
   dinars(n) { return n.toLocaleString("sr-RS") + " RSD"; }
@@ -1170,8 +1194,6 @@ class Component extends DCLogic {
        after another would freeze this step on a large selection. Each photo
        joins the list the moment it is ready, so thumbnails fill in as the
        work proceeds instead of all at the very end. */
-    const jpegs = files.filter(f => this.isJpeg(f));
-    const rest = files.filter(f => !this.isJpeg(f));
 
     const add = (jpg, i) => this.setState(s => ({
       photos: s.photos.concat([{
@@ -1184,27 +1206,37 @@ class Component extends DCLogic {
       }])
     }));
 
-    jpegs.forEach((f, i) => add(f, "j" + i));
-
-    if (rest.length) {
-      /* progress counts the whole selection: JPEGs are ready at once */
-      const base = jpegs.length, all = files.length;
-      this.setState({ converting: { done: base, total: all } });
-      let next = 0, done = base;
-      const worker = async () => {
-        while (next < rest.length) {
-          const i = next++;
-          try { add(await this.toJpeg(rest[i]), "c" + i); }
-          catch (err) { failed.push(rest[i].name); }
-          done++;
-          this.setState({ converting: { done: done, total: all } });
+    /* Every selected photo is counted in the progress bar as it becomes
+       ready. A JPEG is read from the device (on phones it can come from
+       cloud storage) and kept as it is; PNG and HEIC are converted. A few
+       at a time, in the order they finish. */
+    clearTimeout(this._prepT);
+    this.setState({ converting: { done: 0, total: files.length }, prepDone: 0 });
+    let next = 0, done = 0;
+    const worker = async () => {
+      while (next < files.length) {
+        const i = next++;
+        const f = files[i];
+        try {
+          if (this.isJpeg(f)) {
+            /* a read problem never rejects a JPEG — it is taken as before */
+            try { if (f.slice && f.slice(0, 16).arrayBuffer) await f.slice(0, 16).arrayBuffer(); } catch (err) {}
+            add(f, "j" + i);
+          } else {
+            add(await this.toJpeg(f), "c" + i);
+          }
         }
-      };
-      const pool = [];
-      for (let w = 0; w < Math.min(3, rest.length); w++) pool.push(worker());
-      await Promise.all(pool);
-      this.setState({ converting: null });
-    }
+        catch (err) { failed.push(f.name); }
+        done++;
+        this.setState({ converting: { done: done, total: files.length } });
+      }
+    };
+    const pool = [];
+    for (let w = 0; w < Math.min(3, files.length); w++) pool.push(worker());
+    await Promise.all(pool);
+    const okCount = files.length - failed.length;
+    this.setState({ converting: null, prepDone: okCount });
+    if (okCount) this._prepT = setTimeout(() => this.setState({ prepDone: 0 }), 2500);
 
     this.setState(s => ({
       picked: files.length - failed.length,
@@ -1526,6 +1558,12 @@ class Component extends DCLogic {
       }),
       cartTotal: this.dinars(priced.reduce((a, x) => a + x.line, 0)),
       cartBulk: priced.some(x => x.bulk),
+      summaryRows: items.map((i, n) => ({
+        key: i.id,
+        name: i.title,
+        qtyUnit: priced[n].copies + " " + t.pcs + " × " + this.dinars(priced[n].unit),
+        line: this.dinars(priced[n].line)
+      })),
       cartCountLabel: items.length + " " + (items.length === 1 ? t.item1 : t.items),
       cartLeadTime: items.some(i => i.product === "solja") ? t.leadTimeMug : t.leadTime,
       cartHint: missing ? t.hintMissing : !detailsOk ? t.hintCart : t.payNote,
@@ -1695,6 +1733,10 @@ class Component extends DCLogic {
       promoTitleB: t.promoTitle.split("|")[1],
       uploadError: s.uploadError,
       isConverting: !!s.converting,
+      convertingPctNum: s.converting && s.converting.total ? String(Math.round(100 * s.converting.done / s.converting.total)) : "0",
+      prepDoneOpen: !s.converting && s.prepDone > 0,
+      prepDoneText: t.sendDone.replace("{n}", s.prepDone),
+      closePrepDone: () => { clearTimeout(this._prepT); this.setState({ prepDone: 0 }); },
       convertingPct: s.converting && s.converting.total ? Math.round(100 * s.converting.done / s.converting.total) + "%" : "0%",
       hasPickedNote: !s.converting && s.picked > 0 && s.photos.length > 0,
       pickedNote: t.pickedOk.replace("{n}", s.photos.length),
@@ -1702,8 +1744,8 @@ class Component extends DCLogic {
       sentPhotosLabel: s.sent && s.sent.photos ? t.sentOk.replace("{n}", s.sent.photos) : "",
       convertingLabel: s.converting
         ? (s.lang === "en"
-            ? s.converting.done + " of " + s.converting.total
-            : s.converting.done + " od " + s.converting.total)
+            ? s.converting.done + " of " + s.converting.total + " · " + Math.round(100 * s.converting.done / s.converting.total) + "%"
+            : s.converting.done + " od " + s.converting.total + " · " + Math.round(100 * s.converting.done / s.converting.total) + "%")
         : "",
       hasUploadError: !!s.uploadError,
       onFiles: this.addFiles,
