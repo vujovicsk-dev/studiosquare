@@ -1,283 +1,448 @@
-/* Studio Square — customer-side backend on Supabase.
-   Replaces gas.js. Same interface, so index.html is unchanged:
 
-     window.SS_BACKEND.submitOrder(order, photos, onProgress) -> order id
-     window.SS_BACKEND.orderStatus(id, phone)                 -> { ok, status }
-
-   Flow:
-     1. rpc create_order     -> order row (status "upload"), returns its id
-     2. Storage upload       -> every JPG straight from the browser to
-                                photos/<ORDER_ID>/<0001-name.jpg>, raw bytes,
-                                a few at a time, with retries
-     3. rpc finalize_order   -> the database checks that every file really is
-                                in Storage, writes order_photos (copies per
-                                photo) and only then moves the order to "novo"
-
-   Each photo is stored once. The number of copies is data in
-   order_photos.copies, never extra files.
-
-   Uses supabase.js (URL + publishable key) and nothing else. */
+/* Studio Square — Cloudflare customer backend
+   Zadržava window.SS_BACKEND interfejs za postojeći index.html.
+*/
 (function () {
-  var CFG = window.SS_SUPABASE || {};
-  var URL_ = String(CFG.url || '').replace(/\/+$/, '');
-  var KEY = CFG.key || '';
+  "use strict";
 
-  /* Four uploads in flight: fast on Wi-Fi and 4G, and a 100+ photo order
-     never opens more than four connections at once. */
+  var API = "https://studiosquare-api.fotostudiosquare.workers.dev";
   var CONCURRENCY = 4;
   var TRIES = 6;
   var UPLOAD_TIMEOUT_MS = 3 * 60 * 1000;
+  var BATCH_SIZE = 50;
 
-  /* Resume state per submitted photo list. "Pokušaj ponovo" passes the same
-     list again, so a retry continues the SAME order and only sends the photos
-     that are not in Storage yet — it never opens a second order. */
-  var resume = window.WeakMap ? new WeakMap() : null;
+  var resume = new WeakMap();
 
-  function headers(extra) {
-    /* The publishable key goes in the apikey header only; it is not a JWT,
-       so it must not be sent as "Authorization: Bearer". */
-    return Object.assign({ apikey: KEY }, extra || {});
-  }
-
-  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
-
-  async function readError(res) {
-    var txt = '';
-    try { txt = await res.text(); } catch (e) {}
-    try { var j = JSON.parse(txt); return j.message || j.error || j.msg || txt; } catch (e) { return txt || ('HTTP ' + res.status); }
-  }
-
-  async function rpc(name, body) {
-    var res = await fetch(URL_ + '/rest/v1/rpc/' + name, {
-      method: 'POST',
-      headers: headers({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify(body || {})
+  function wait(ms) {
+    return new Promise(function (resolve) {
+      setTimeout(resolve, ms);
     });
-    if (!res.ok) {
-      var err = new Error(name + ': ' + (await readError(res)));
-      err.status = res.status;
-      throw err;
+  }
+
+  async function readError(response) {
+    var txt = "";
+    try { txt = await response.text(); } catch (_) {}
+    try {
+      var data = JSON.parse(txt);
+      return data.error || data.message || txt;
+    } catch (_) {
+      return txt || ("HTTP " + response.status);
     }
-    return res.json();
+  }
+
+  async function api(path, options) {
+    options = options || {};
+    var headers = Object.assign({}, options.headers || {});
+
+    if (options.body != null && !headers["Content-Type"]) {
+      headers["Content-Type"] = "application/json";
+    }
+
+    var response = await fetch(API + path, {
+      method: options.method || "GET",
+      headers: headers,
+      body: options.body == null ? undefined : options.body,
+      cache: "no-store"
+    });
+
+    var data = {};
+    try { data = await response.json(); } catch (_) {}
+
+    if (!response.ok) {
+      var error = new Error(data.error || "Greška servera (" + response.status + ")");
+      error.status = response.status;
+      error.data = data;
+      throw error;
+    }
+
+    return data;
+  }
+
+  function uploadHeaders(token) {
+    return { "X-Upload-Token": token };
+  }
+
+  function safeName(name, index) {
+    var clean = String(name || "photo.jpg")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-zA-Z0-9._-]/g, "_")
+      .replace(/_+/g, "_")
+      .replace(/\.[a-zA-Z0-9]+$/, "")
+      .slice(0, 120) + ".jpg";
+
+    return String(index + 1).padStart(4, "0") + "-" + clean;
+  }
+
+  function expectedKey(id, photo, index) {
+    return String(id) + "/" + safeName(photo.name, index);
   }
 
   function transient(status) {
     return status === 0 || status === 408 || status === 429 || status >= 500;
   }
 
-  function safeName(name, i) {
-    var clean = String(name || 'photo.jpg')
-      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-      .replace(/[^a-zA-Z0-9._-]/g, '_')
-      .replace(/_+/g, '_');
-    clean = clean.replace(/\.[a-zA-Z0-9]+$/, '') + '.jpg';
-    return String(i + 1).padStart(4, '0') + '-' + clean;
-  }
-
-  function objectUrl(path) {
-    return URL_ + '/storage/v1/object/photos/' + path.split('/').map(encodeURIComponent).join('/');
-  }
-
-  /* One photo, raw bytes. A retry after a lost reply can find the file
-     already there ("Duplicate") — that counts as success, no second copy. */
   function waitOnline(maxMs) {
     if (navigator.onLine !== false) return Promise.resolve();
-    return new Promise(function (ok) {
-      var t = setTimeout(done, maxMs);
-      function done() { clearTimeout(t); window.removeEventListener('online', done); ok(); }
-      window.addEventListener('online', done);
+
+    return new Promise(function (resolve) {
+      var timer = setTimeout(done, maxMs);
+
+      function done() {
+        clearTimeout(timer);
+        window.removeEventListener("online", done);
+        resolve();
+      }
+
+      window.addEventListener("online", done);
     });
   }
 
-  function explain(status, msg) {
-    if (status === 403 || /row-level security|unauthorized|not allowed/i.test(msg))
-      return 'Storage je odbio upload (dozvola) — ' + msg;
-    if (status === 413 || /too large|exceeded|maximum allowed size/i.test(msg))
-      return 'Fotografija je veća od dozvoljene veličine u Storage-u — ' + msg;
-    if (/mime|content type/i.test(msg))
-      return 'Storage ne prihvata ovaj tip fajla — ' + msg;
-    return msg;
-  }
-
-  /* One photo, retried until it is really in Storage. A file that is already
-     there ("Duplicate") counts as success, so a retry never stores it twice. */
-  async function uploadOne(path, file) {
-    var last;
-    for (var attempt = 0; attempt < TRIES; attempt++) {
-      await waitOnline(60000);
-      var ctl = window.AbortController ? new AbortController() : null;
-      var timer = ctl ? setTimeout(function () { ctl.abort(); }, UPLOAD_TIMEOUT_MS) : null;
-      try {
-        var res = await fetch(objectUrl(path), {
-          method: 'POST',
-          headers: headers({ 'Content-Type': 'image/jpeg', 'x-upsert': 'false', 'cache-control': '3600' }),
-          body: file,
-          signal: ctl ? ctl.signal : undefined
-        });
-        if (timer) clearTimeout(timer);
-        if (res.ok) return;
-        var msg = await readError(res);
-        if (res.status === 409 || /duplicate|already exists/i.test(msg)) return;
-        last = new Error('upload ' + path + ': ' + res.status + ' ' + explain(res.status, msg));
-        last.fatal = !transient(res.status);
-        if (last.fatal) throw last;
-      } catch (err) {
-        if (timer) clearTimeout(timer);
-        if (err && err.fatal) throw err;
-        if (!last || err !== last) last = new Error('upload ' + path + ': ' + ((err && err.name === 'AbortError') ? 'isteklo vreme' : (err && err.message) || err));
-      }
-      console.warn('SS_BACKEND: ponovni pokušaj', attempt + 1, 'za', path, '—', last && last.message);
-      await wait(Math.min(20000, 1000 * Math.pow(2, attempt)));
-    }
-    throw last;
-  }
-
-  /* Runs tasks with a fixed number in flight. A photo that still fails after
-     its own retries does NOT stop the others: every photo gets its turn, and
-     the ones that failed are returned for another round. Only a permanent
-     error (permission, missing file) stops the batch at once. */
-  async function pool(count, limit, task) {
-    var next = 0, fatal = null, failed = [];
-    async function worker() {
-      while (next < count && !fatal) {
-        var i = next++;
-        try { await task(i); }
-        catch (e) { if (e && e.fatal) { if (!fatal) fatal = e; } else failed.push({ i: i, err: e }); }
-      }
-    }
-    var running = [];
-    for (var w = 0; w < Math.min(limit, count); w++) running.push(worker());
-    await Promise.all(running);
-    if (fatal) throw fatal;
-    return failed;
-  }
-
-  /* Re-encodes a photo that is over the Storage size limit: same aspect,
-     long side at most 6000 px, JPEG 0.9 — still print quality. Used only
-     when Storage refuses the original, never as a default. */
   async function shrink(file) {
-    var src = null;
-    try { if (window.createImageBitmap) src = await createImageBitmap(file); } catch (e) {}
-    if (!src) {
-      src = await new Promise(function (ok, no) {
-        var img = new Image(); var u = URL.createObjectURL(file);
-        img.onload = function () { URL.revokeObjectURL(u); ok(img); };
-        img.onerror = function () { URL.revokeObjectURL(u); no(new Error('decode')); };
-        img.src = u;
+    var source = null;
+
+    try {
+      if (window.createImageBitmap) source = await createImageBitmap(file);
+    } catch (_) {}
+
+    if (!source) {
+      source = await new Promise(function (resolve, reject) {
+        var img = new Image();
+        var url = URL.createObjectURL(file);
+
+        img.onload = function () {
+          URL.revokeObjectURL(url);
+          resolve(img);
+        };
+
+        img.onerror = function () {
+          URL.revokeObjectURL(url);
+          reject(new Error("Fotografija ne može da se obradi."));
+        };
+
+        img.src = url;
       });
     }
-    var w = src.width || src.naturalWidth, h = src.height || src.naturalHeight;
-    var k = Math.min(1, 6000 / Math.max(w, h));
-    var c = document.createElement('canvas');
-    c.width = Math.round(w * k); c.height = Math.round(h * k);
-    var ctx = c.getContext('2d');
-    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
-    ctx.drawImage(src, 0, 0, c.width, c.height);
-    if (src.close) src.close();
-    var blob = await new Promise(function (ok) { c.toBlob(ok, 'image/jpeg', 0.9); });
-    if (!blob || !blob.size) throw new Error('shrink');
+
+    var width = source.width || source.naturalWidth;
+    var height = source.height || source.naturalHeight;
+    var scale = Math.min(1, 6000 / Math.max(width, height));
+
+    var canvas = document.createElement("canvas");
+    canvas.width = Math.round(width * scale);
+    canvas.height = Math.round(height * scale);
+
+    var context = canvas.getContext("2d");
+    context.fillStyle = "#fff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(source, 0, 0, canvas.width, canvas.height);
+
+    if (source.close) source.close();
+
+    var blob = await new Promise(function (resolve) {
+      canvas.toBlob(resolve, "image/jpeg", 0.9);
+    });
+
+    if (!blob || !blob.size) {
+      throw new Error("Fotografija ne može da se obradi.");
+    }
+
     return blob;
   }
 
-  async function submitOrder(order, photos, onProgress) {
-    if (!URL_ || !KEY || /UNESITE/.test(KEY)) throw new Error('Supabase nije podešen (supabase.js).');
-    var t0 = Date.now();
-    var st = (resume && resume.get(photos)) || { id: null, sent: {} };
-    if (resume) resume.set(photos, st);
+  async function uploadedKeys(id, token) {
+    var data = await api(
+      "/api/orders/" + encodeURIComponent(id) + "/uploaded",
+      { headers: uploadHeaders(token) }
+    );
 
-    if (!st.id) {
-    var created = await rpc('create_order', {
-      p: {
-        full_name: order.full_name,
-        phone: order.phone,
-        address: order.address || '',
-        note: order.note || '',
-        format: order.photo_format,
-        quantity: order.photo_quantity,
-        total_price: order.total_price,
-        photo_count: photos.length
-      }
-    });
-    if (!created || created.id == null) throw new Error('create_order nije vratio broj porudžbine');
-    st.id = String(created.id);
-    }
-    var id = st.id;
+    return new Set(data.keys || []);
+  }
 
-    var items = photos.map(function (p, i) {
-      return { file_path: id + '/' + safeName(p.name, i), file_name: p.name, copies: p.qty || 1 };
+  async function getUploadUrls(id, token, photos, indices) {
+    var files = indices.map(function (index) {
+      return {
+        n: index,
+        name: photos[index].name || "photo.jpg"
+      };
     });
 
-    var todo = [];
-    for (var k = 0; k < photos.length; k++) if (!st.sent[k]) todo.push(k);
-    var done = photos.length - todo.length;
-    if (onProgress) onProgress(done, photos.length);
-
-    var sendOne = async function (i) {
-      if (!photos[i] || !photos[i].file || !photos[i].file.size) {
-        var bad = new Error('fotografija ' + (i + 1) + ' (' + (photos[i] && photos[i].name) + ') nije dostupna za slanje');
-        bad.fatal = true;
-        throw bad;
+    var data = await api(
+      "/api/orders/" + encodeURIComponent(id) + "/upload-urls",
+      {
+        method: "POST",
+        headers: uploadHeaders(token),
+        body: JSON.stringify({ files: files })
       }
-      try {
-        await uploadOne(items[i].file_path, photos[i].file);
-      } catch (e) {
-        if (!/veća od dozvoljene|too large|413/i.test(String(e && e.message))) throw e;
-        console.warn('SS_BACKEND: fotografija', i + 1, 'je prevelika — smanjujem i šaljem ponovo');
-        var smaller = await shrink(photos[i].file);
-        try { await uploadOne(items[i].file_path, smaller); }
-        catch (e2) { e2.fatal = true; throw e2; }
-      }
-      st.sent[i] = true;
-      done++;
-      if (onProgress) onProgress(done, photos.length);
-    };
+    );
 
-    /* Up to four rounds over whatever is still missing, with a pause between
-       rounds so a shaky connection can recover. */
+    return data.urls || [];
+  }
+
+  async function putPhoto(urlInfo, file) {
+    var controller = window.AbortController
+      ? new AbortController()
+      : null;
+
+    var timer = controller
+      ? setTimeout(function () {
+          controller.abort();
+        }, UPLOAD_TIMEOUT_MS)
+      : null;
+
     try {
-      var left = todo;
-      for (var round = 0; round < 4 && left.length; round++) {
-        if (round) {
-          console.warn('SS_BACKEND: runda', round + 1, '—', left.length, 'fotografija još nije poslato');
-          await wait(3000 * round);
+      var response = await fetch(urlInfo.url, {
+        method: "PUT",
+        headers: urlInfo.headers || { "Content-Type": "image/jpeg" },
+        body: file,
+        signal: controller ? controller.signal : undefined
+      });
+
+      if (!response.ok) {
+        var message = await readError(response);
+        var error = new Error(
+          "Slanje fotografije nije uspelo (" +
+          response.status + "): " + message
+        );
+        error.status = response.status;
+        throw error;
+      }
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  async function uploadOne(id, token, photo, index, urlInfo) {
+    if (!photo || !photo.file || !photo.file.size) {
+      var missing = new Error(
+        "Fotografija " + (index + 1) + " nije dostupna za slanje."
+      );
+      missing.fatal = true;
+      throw missing;
+    }
+
+    await waitOnline(60000);
+
+    try {
+      await putPhoto(urlInfo, photo.file);
+    } catch (error) {
+      if (error.status === 413) {
+        var smaller = await shrink(photo.file);
+        await waitOnline(60000);
+        await putPhoto(urlInfo, smaller);
+        return;
+      }
+      throw error;
+    }
+  }
+
+  async function pool(items, limit, task) {
+    var next = 0;
+    var failed = [];
+    var fatal = null;
+
+    async function worker() {
+      while (next < items.length && !fatal) {
+        var item = items[next++];
+
+        try {
+          await task(item);
+        } catch (error) {
+          if (error.fatal) {
+            fatal = error;
+          } else {
+            failed.push({ item: item, error: error });
+          }
         }
-        var failed = await pool(left.length, CONCURRENCY, function (n) { return sendOne(left[n]); });
-        left = failed.map(function (f) { return f.i; }).map(function (n) { return left[n]; });
-        if (left.length && round === 3) throw failed[0].err;
       }
-    } catch (e) {
-      console.error('SS_BACKEND: upload nije uspeo — porudžbina', id, '| poslato',
-        Object.keys(st.sent).length, 'od', photos.length, '|', e && e.message);
-      throw e;
     }
 
-    var sentCount = Object.keys(st.sent).length;
-    if (sentCount !== photos.length) {
-      throw new Error('Poslato je ' + sentCount + ' od ' + photos.length + ' fotografija — porudžbina nije završena.');
+    var workers = [];
+
+    for (var i = 0; i < Math.min(limit, items.length); i++) {
+      workers.push(worker());
+    }
+
+    await Promise.all(workers);
+
+    if (fatal) throw fatal;
+
+    return failed;
+  }
+
+  async function submitOrder(order, photos, onProgress) {
+    if (!Array.isArray(photos)) {
+      throw new Error("Spisak fotografija nije ispravan.");
+    }
+
+    var state = resume.get(photos);
+
+    if (!state) {
+      state = { id: null, token: null };
+      resume.set(photos, state);
+    }
+
+    if (!state.id) {
+      var created = await api("/api/orders", {
+        method: "POST",
+        body: JSON.stringify({
+          full_name: order.full_name,
+          phone: order.phone,
+          address: order.address || "",
+          note: order.note || "",
+          format: order.photo_format || "",
+          quantity: Number(order.photo_quantity) || 0,
+          total_price: Number(order.total_price) || 0,
+          photo_count: photos.length
+        })
+      });
+
+      if (!created.id || !created.upload_token) {
+        throw new Error("Server nije pravilno kreirao porudžbinu.");
+      }
+
+      state.id = String(created.id);
+      state.token = created.upload_token;
+    }
+
+    var id = state.id;
+    var token = state.token;
+
+    var items = photos.map(function (photo, index) {
+      return {
+        n: index,
+        name: photo.name || "photo.jpg",
+        copies: Number(photo.qty) || 1
+      };
+    });
+
+    var already = await uploadedKeys(id, token);
+    var sent = new Set();
+
+    photos.forEach(function (photo, index) {
+      if (already.has(expectedKey(id, photo, index))) {
+        sent.add(index);
+      }
+    });
+
+    function progress() {
+      if (onProgress) onProgress(sent.size, photos.length);
+    }
+
+    progress();
+
+    var remaining = [];
+
+    for (var i = 0; i < photos.length; i++) {
+      if (!sent.has(i)) remaining.push(i);
+    }
+
+    for (var batchStart = 0; batchStart < remaining.length; batchStart += BATCH_SIZE) {
+      var batch = remaining.slice(batchStart, batchStart + BATCH_SIZE);
+
+      for (var round = 0; round < TRIES && batch.length; round++) {
+        if (round > 0) {
+          await wait(Math.min(20000, 1000 * Math.pow(2, round)));
+        }
+
+        var urls = await getUploadUrls(id, token, photos, batch);
+        var byNumber = new Map();
+
+        urls.forEach(function (item) {
+          byNumber.set(Number(item.n), item);
+        });
+
+        var failed = await pool(batch, CONCURRENCY, async function (index) {
+          var urlInfo = byNumber.get(index);
+
+          if (!urlInfo || !urlInfo.url) {
+            throw new Error("Server nije pripremio adresu za fotografiju " + (index + 1));
+          }
+
+          await uploadOne(id, token, photos[index], index, urlInfo);
+          sent.add(index);
+          progress();
+        });
+
+        batch = failed.map(function (item) {
+          return item.item;
+        });
+
+        if (batch.length && round === TRIES - 1) {
+          throw failed[0].error;
+        }
+      }
+    }
+
+    if (sent.size !== photos.length) {
+      throw new Error(
+        "Poslato je " + sent.size + " od " + photos.length +
+        " fotografija. Porudžbina još nije završena."
+      );
+    }
+
+    var verification = await uploadedKeys(id, token);
+
+    var missing = items.filter(function (item) {
+      return !verification.has(
+        expectedKey(id, photos[item.n], item.n)
+      );
+    });
+
+    if (missing.length) {
+      throw new Error(
+        "Server još ne vidi svih " + photos.length +
+        " fotografija. Pokušajte ponovo."
+      );
     }
 
     try {
-      await rpc('finalize_order', { p_order_id: id, p_items: items });
-    } catch (e) {
-      /* A reply lost on the way back: if the order already moved on, the
-         finalize did go through. */
-      var chk = null;
-      try { chk = await orderStatus(id, order.phone); } catch (e2) {}
-      if (!(chk && chk.ok && chk.status && chk.status !== 'upload')) {
-        console.error('SS_BACKEND: finalize nije uspeo — porudžbina', id, '|', e && e.message);
-        throw e;
+      await api(
+        "/api/orders/" + encodeURIComponent(id) + "/finalize",
+        {
+          method: "POST",
+          headers: uploadHeaders(token),
+          body: JSON.stringify({ items: items })
+        }
+      );
+    } catch (error) {
+      var status = null;
+
+      try {
+        status = await orderStatus(id, order.phone);
+      } catch (_) {}
+
+      if (!(status && status.ok && status.status !== "upload")) {
+        throw error;
       }
     }
 
-    if (resume) resume.delete(photos);
-    console.info('SS_BACKEND: porudžbina', id, '—', photos.length, 'fotografija za',
-      Math.round((Date.now() - t0) / 1000), 's');
+    resume.delete(photos);
+
+    console.info(
+      "SS_BACKEND: Cloudflare porudžbina",
+      id,
+      "—",
+      photos.length,
+      "fotografija"
+    );
+
     return id;
   }
 
   async function orderStatus(id, phone) {
-    return rpc('order_status', { p_id: String(id), p_phone: String(phone || '') });
+    return api("/api/order-status", {
+      method: "POST",
+      body: JSON.stringify({
+        p_id: String(id),
+        p_phone: String(phone || "")
+      })
+    });
   }
 
-  window.SS_BACKEND = { submitOrder: submitOrder, orderStatus: orderStatus, endpoint: URL_ };
+  window.SS_BACKEND = {
+    submitOrder: submitOrder,
+    orderStatus: orderStatus,
+    endpoint: API
+  };
 })();
