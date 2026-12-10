@@ -703,7 +703,17 @@ class Component extends DCLogic {
     this.setState({ zipping: Object.assign({}, this.state.zipping, { [key]: true }) });
     try {
       const blobs = [];
-      for (const p of list) blobs.push(await (await fetch(p.url)).blob());
+for (const p of list) {
+  const url = p.download || p.url;
+  if (!url) throw new Error("Nedostaje link za fotografiju: " + p.name);
+
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error("Preuzimanje fotografije nije uspelo: " + p.name + " (" + response.status + ")");
+  }
+
+  blobs.push(await response.blob());
+}
 
       /* Every entry gets a unique name — two picks of the same photo share a
          file name, and most unzip tools silently overwrite a repeated name,
