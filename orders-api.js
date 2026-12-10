@@ -8,8 +8,8 @@
 
   const API = "https://studiosquare-api.fotostudiosquare.workers.dev";
   const TOKEN_KEY = "ss_cf_admin_token";
-  const POLL_MS = 15000;
-  const PHOTO_CACHE_MS = 50 * 60 * 1000;
+const POLL_MS = 5000;
+   const PHOTO_CACHE_MS = 50 * 60 * 1000;
 
   let token = localStorage.getItem(TOKEN_KEY) || "";
   let ordersCache = [];
