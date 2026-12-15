@@ -708,8 +708,9 @@ class Component extends DCLogic {
       const grab = async () => {
         while (next < list.length) {
           const i = next++;
-          const res = await fetch(list[i].url);
-          if (!res.ok) throw new Error("preuzimanje " + list[i].name + ": HTTP " + res.status);
+const url = list[i].download || list[i].url;
+if (!url) throw new Error("Nedostaje link za fotografiju: " + list[i].name);
+const res = await fetch(url);          if (!res.ok) throw new Error("preuzimanje " + list[i].name + ": HTTP " + res.status);
           blobs[i] = await res.blob();
         }
       };
