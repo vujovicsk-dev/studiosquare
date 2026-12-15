@@ -281,7 +281,7 @@
                   <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px">
                     <sc-for list="{{ it.photos }}" as="ph" hint-placeholder-count="3">
                       <a href="{{ ph.url }}" download="{{ ph.name }}" title="{{ ph.title }}" style="display:flex;flex-direction:column;gap:6px;text-decoration:none;color:#3d5a5e">
-                        <span style="{{ ph.thumbStyle }}">
+                        <span style="{{ ph.thumbStyle }}"><img src="{{ ph.thumbUrl }}" alt="" loading="lazy" decoding="async" style="position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;border-radius:12px">
                           <span style="{{ ph.copiesStyle }}">{{ ph.copiesLabel }}</span>
                         </span>
                         <span style="font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ ph.label }}</span>
@@ -318,7 +318,7 @@
                 <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px">
                   <sc-for list="{{ g.photos }}" as="ph" hint-placeholder-count="4">
                     <a href="{{ ph.url }}" download="{{ ph.name }}" title="{{ ph.title }}" style="display:flex;flex-direction:column;gap:6px;text-decoration:none;color:#3d5a5e">
-                      <span style="{{ ph.thumbStyle }}">
+                      <span style="{{ ph.thumbStyle }}"><img src="{{ ph.thumbUrl }}" alt="" loading="lazy" decoding="async" style="position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;border-radius:12px">
                         <span style="{{ ph.copiesStyle }}">{{ ph.copiesLabel }}</span>
                       </span>
                       <span style="font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ ph.label }}</span>
@@ -418,9 +418,9 @@ class Component extends DCLogic {
     /* Poll only while the admin tab is visible; catch up the moment it is
        shown again. A hidden tab polling every 15 s was pure waste, and it
        collided with clicks on the same Apps Script endpoint. */
-   this.timer = setInterval(() => {
-  if (!document.hidden) this.refresh(false);
-}, window.SS_ORDERS.pollMs || 15000);
+    this.timer = setInterval(() => {
+      if (!document.hidden) this.refresh(false);
+    }, 1000);
     this.onVisible = () => { if (!document.hidden) this.refresh(false); };
     document.addEventListener("visibilitychange", this.onVisible);
 
@@ -702,18 +702,18 @@ class Component extends DCLogic {
     const key = order.id + ":" + mode;
     this.setState({ zipping: Object.assign({}, this.state.zipping, { [key]: true }) });
     try {
-      const blobs = [];
-for (const p of list) {
-  const url = p.download || p.url;
-  if (!url) throw new Error("Nedostaje link za fotografiju: " + p.name);
-
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error("Preuzimanje fotografije nije uspelo: " + p.name + " (" + response.status + ")");
-  }
-
-  blobs.push(await response.blob());
-}
+      /* Four downloads at a time — a 300-photo order does not wait on each one. */
+      const blobs = new Array(list.length);
+      let next = 0;
+      const grab = async () => {
+        while (next < list.length) {
+          const i = next++;
+          const res = await fetch(list[i].url);
+          if (!res.ok) throw new Error("preuzimanje " + list[i].name + ": HTTP " + res.status);
+          blobs[i] = await res.blob();
+        }
+      };
+      await Promise.all([grab(), grab(), grab(), grab()].slice(0, Math.max(1, Math.min(4, list.length))));
 
       /* Every entry gets a unique name — two picks of the same photo share a
          file name, and most unzip tools silently overwrite a repeated name,
@@ -763,9 +763,23 @@ for (const p of list) {
         .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
         .replace(/[^A-Za-z0-9 ]/g, "").replace(/\s+/g, " ").trim();
       const base = who + " - " + fmt;
-      const zip = await window.SS_ZIP.make(files);
-      window.SS_ZIP.save(zip, mode === "stampa" ? base + ".zip" : base + " (originali).zip");
-      this.say(mode === "stampa"
+      /* A plain ZIP holds at most 4 GB and 65 535 files. A bigger pack (many
+         photos × many copies) is split into parts: "(deo 1 od 2)", … */
+      const parts = [[]];
+      let bytes = 0;
+      files.forEach(f => {
+        const cur = parts[parts.length - 1];
+        if (cur.length && (bytes + f.blob.size > 3.5e9 || cur.length >= 60000)) { parts.push([]); bytes = 0; }
+        parts[parts.length - 1].push(f);
+        bytes += f.blob.size;
+      });
+      const name = mode === "stampa" ? base : base + " (originali)";
+      for (let k = 0; k < parts.length; k++) {
+        const zip = await window.SS_ZIP.make(parts[k]);
+        window.SS_ZIP.save(zip, parts.length > 1 ? name + " (deo " + (k + 1) + " od " + parts.length + ").zip" : name + ".zip");
+      }
+      if (parts.length > 1) this.say("Paket je velik, pa je podeljen u " + parts.length + " ZIP fajla — dozvolite pregledaču preuzimanje više fajlova.");
+      else this.say(mode === "stampa"
         ? "Paket za štampu: " + files.length + " listova" + (items && items.length > 1 ? ", " + items.length + " proizvoda (svaki u svom folderu)." : ", format " + order.photo_format + ".")
         : "Originali: " + files.length + " fotografija.");
     } catch (e) {
@@ -1082,8 +1096,9 @@ for (const p of list) {
           title: p.name + " — " + (p.copies || 1) + " kom",
           copiesLabel: "×" + (p.copies || 1),
           copiesStyle: "position:absolute;right:6px;bottom:6px;padding:2px 8px;border-radius:999px;" +
-            "background:rgba(8,69,74,.82);color:#fff;font-size:11px;font-weight:700;line-height:1.5",
-          thumbStyle: "position:relative;display:block;width:100%;" + THUMB_RATIO + "border-radius:12px;background:#e6f7f7 center/cover no-repeat url('" + p.url + "')"
+            "background:rgba(8,69,74,.82);color:#fff;font-size:11px;font-weight:700;line-height:1.5;z-index:1",
+          thumbUrl: p.url,
+          thumbStyle: "position:relative;display:block;width:100%;overflow:hidden;" + THUMB_RATIO + "border-radius:12px;background:#e6f7f7"
         });
         const indexed = (list || []).map((p, i) => Object.assign({}, p, { _i: i }));
         const split = items && list ? this.photoSplit(o, indexed) : null;
@@ -1179,8 +1194,9 @@ for (const p of list) {
             title: p.name + " — " + (p.copies || 1) + " kom",
             copiesLabel: "×" + (p.copies || 1),
             copiesStyle: "position:absolute;right:6px;bottom:6px;padding:2px 8px;border-radius:999px;" +
-              "background:rgba(8,69,74,.82);color:#fff;font-size:11px;font-weight:700;line-height:1.5",
-            thumbStyle: "position:relative;display:block;width:100%;" + THUMB_RATIO + "border-radius:12px;background:#e6f7f7 center/cover no-repeat url('" + p.url + "')"
+              "background:rgba(8,69,74,.82);color:#fff;font-size:11px;font-weight:700;line-height:1.5;z-index:1",
+            thumbUrl: p.url,
+          thumbStyle: "position:relative;display:block;width:100%;overflow:hidden;" + THUMB_RATIO + "border-radius:12px;background:#e6f7f7"
           })),
           photosHeading: !list
             ? "Učitavanje fotografija…"

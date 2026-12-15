@@ -1,6 +1,11 @@
 /* Minimal ZIP writer (store method, no compression) — window.SS_ZIP.make(files).
    files: [{ name, blob }] -> Promise<Blob>. Store-only keeps this small and is
-   fine for JPEGs, which are already compressed. */
+   fine for JPEGs, which are already compressed.
+
+   Memory: each photo is read once, only to compute its checksum, and then let
+   go; the ZIP itself is assembled from the original Blobs. The same Blob used
+   for several entries (print copies) is read a single time. This keeps a
+   300-photo / several-hundred-copy pack from filling the browser's memory. */
 (function () {
   var TABLE = (function () {
     var t = new Uint32Array(256);
@@ -29,35 +34,52 @@
     for (var i = 0; i < bytes; i++) view.setUint8(off + i, (val >>> (i * 8)) & 0xFF);
   }
 
+  function readBytes(blob) {
+    if (blob.arrayBuffer) return blob.arrayBuffer().then(function (b) { return new Uint8Array(b); });
+    return new Promise(function (ok, no) {
+      var r = new FileReader();
+      r.onload = function () { ok(new Uint8Array(r.result)); };
+      r.onerror = function () { no(r.error); };
+      r.readAsArrayBuffer(blob);
+    });
+  }
+
   async function make(files) {
     var now = new Date();
     var parts = [], central = [], offset = 0;
+    var crcs = new Map();
 
     for (var i = 0; i < files.length; i++) {
+      var blob = files[i].blob;
       var name = new TextEncoder().encode(files[i].name);
-      var data = new Uint8Array(await files[i].blob.arrayBuffer());
-      var crc = crc32(data);
+      var crc = crcs.get(blob);
+      if (crc === undefined) {
+        crc = crc32(await readBytes(blob));
+        crcs.set(blob, crc);
+      }
+      var size = blob.size;
+      if (offset + 30 + name.length + size > 0xFFFFFFFF) throw new Error('ZIP je veći od 4 GB');
 
       var local = new DataView(new ArrayBuffer(30 + name.length));
       w(local, 0, 0x04034b50, 4); w(local, 4, 20, 2); w(local, 6, 0, 2); w(local, 8, 0, 2);
       w(local, 10, dosTime(now), 2); w(local, 12, dosDate(now), 2);
-      w(local, 14, crc, 4); w(local, 18, data.length, 4); w(local, 22, data.length, 4);
+      w(local, 14, crc, 4); w(local, 18, size, 4); w(local, 22, size, 4);
       w(local, 26, name.length, 2); w(local, 28, 0, 2);
       var localBytes = new Uint8Array(local.buffer);
       localBytes.set(name, 30);
-      parts.push(localBytes, data);
+      parts.push(localBytes, blob);
 
       var cen = new DataView(new ArrayBuffer(46 + name.length));
       w(cen, 0, 0x02014b50, 4); w(cen, 4, 20, 2); w(cen, 6, 20, 2); w(cen, 8, 0, 2); w(cen, 10, 0, 2);
       w(cen, 12, dosTime(now), 2); w(cen, 14, dosDate(now), 2);
-      w(cen, 16, crc, 4); w(cen, 20, data.length, 4); w(cen, 24, data.length, 4);
+      w(cen, 16, crc, 4); w(cen, 20, size, 4); w(cen, 24, size, 4);
       w(cen, 28, name.length, 2); w(cen, 30, 0, 2); w(cen, 32, 0, 2); w(cen, 34, 0, 2);
       w(cen, 36, 0, 2); w(cen, 38, 0, 4); w(cen, 42, offset, 4);
       var cenBytes = new Uint8Array(cen.buffer);
       cenBytes.set(name, 46);
       central.push(cenBytes);
 
-      offset += localBytes.length + data.length;
+      offset += localBytes.length + size;
     }
 
     var cenSize = central.reduce(function (n, c) { return n + c.length; }, 0);
@@ -74,7 +96,7 @@
     var a = document.createElement('a');
     a.href = url; a.download = filename;
     document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
   }
 
   window.SS_ZIP = { make: make, save: save };
