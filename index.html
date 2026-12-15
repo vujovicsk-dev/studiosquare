@@ -531,6 +531,9 @@
         <span style="font-size:17px;font-weight:600;color:#0a6b6b">{{ t.addPhotos }}</span>
         <span style="font-size:14px;color:#5b787c">{{ t.addPhotosSub }}</span>
         <span style="margin-top:2px;padding:6px 12px;border-radius:999px;background:#e6f7f7;font-size:13px;font-weight:700;color:#0a6b6b">{{ t.photoLimit }}</span>
+        <sc-if value="{{ isPrintProduct }}" hint-placeholder-val="{{ true }}">
+          <span style="max-width:420px;font-size:13px;line-height:1.5;color:#3d5a5e;text-wrap:pretty">{{ t.groupsNote }}</span>
+        </sc-if>
       </label>
       <input id="photo-input" type="file" accept="{{ photoAccept }}" multiple="{{ true }}" onChange="{{ onFiles }}">
 
@@ -592,6 +595,15 @@
             </div>
           </sc-for>
         </div>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 14px">
+          <span style="font-size:14px;font-weight:700;color:#0a6b6b">{{ addedCountLabel }}</span>
+          <sc-if value="{{ canAddMorePhotos }}" hint-placeholder-val="{{ true }}">
+            <label for="photo-input" style="display:flex;align-items:center;gap:8px;padding:11px 18px;border:2px solid #48D1CC;border-radius:999px;background:#fff;color:#0a6b6b;font-family:var(--font-body);font-size:15px;font-weight:700;cursor:pointer" style-hover="background:#f0fbfb" style-active="background:#48D1CC">+ {{ t.addMorePhotos }}</label>
+          </sc-if>
+        </div>
+        <sc-if value="{{ canAddMorePhotos }}" hint-placeholder-val="{{ true }}">
+          <p style="margin:-4px 0 0;font-size:13px;line-height:1.5;color:#6b8589">{{ t.addMoreHint }}</p>
+        </sc-if>
       </sc-if>
 
       </sc-if>
@@ -782,8 +794,23 @@ const ORDER_EMAIL = "mkndjv@gmail.com";
 
 /* bulk: unit price from 100 copies up; formats without a bulk price keep theirs */
 const BULK_FROM = 100;
-/* Najviše RAZLIČITIH fotografija po porudžbini. Kopije za štampu se ne broje. */
-const MAX_PHOTOS = 300;
+/* Brojanje fotografija (kopije se nikad ne broje, samo fajlovi):
+   - klasična štampa (proizvod "foto"): najviše 300 fotografija u porudžbini,
+     zbir svih stavki štampe;
+   - ostali proizvodi (šolje, kalendari, magneti, privesci, …) ne ulaze u 300;
+   - cela porudžbina: najviše 1000 fajlova (backend dozvoljava 2000). */
+const MAX_PRINT_PHOTOS = 300;
+const MAX_ORDER_PHOTOS = 1000;
+const PRINT_PRODUCTS = ["foto"];
+function isPrint(product) { return PRINT_PRODUCTS.indexOf(product) !== -1; }
+function photoCounts(items) {
+  return items.reduce((c, i) => {
+    const n = (i.photos || []).length;
+    c.total += n;
+    if (isPrint(i.product)) c.print += n;
+    return c;
+  }, { print: 0, total: 0 });
+}
 const FORMATS = [
   { id: "9x13", label: "9 × 13", price: 30, bulk: 16 },
   { id: "10x15", label: "10 × 15", price: 45, bulk: 19 },
@@ -847,7 +874,7 @@ const STR = {
     fName: "Ime i prezime", phName: "Marija Petrović", fPhone: "Telefon",
     fAddress: "Adresa za dostavu", phAddress: "Ulica i broj, grad, poštanski broj",
     fNote: "Napomena", phNote: "",
-    srcDevice: "Računar ili telefon", close: "Zatvori", pickSource: "Odakle dodajete fotografije?", leadTime: "Rok izrade je 1 dan", leadTimeMug: "Rok izrade je 2 dana", cardMug: "Šolje", cardMugSub: "Šolja sa vašim fotografijama i tekstom.", step1Mug: "Odaberite motiv za svoju šolju", step2Mug: "Izaberite model šolje", mugText: "Tekst ili posveta koju želite na šolji (opciono)", mugTextPh: "npr. Za najbolju mamu", mugQty: "Količina", mugFrame: "Izaberite oblik fotografije na šolji", mugModeQ: "Šta želite na šolji?", mugModePhoto: "Fotografije na šolji", mugModeText: "Samo tekst", mugTextFree: "Tekst ili posveta koju želite na šolji (opciono, besplatno)", mugTextReq: "Tekst ili posveta koju želite na šolji", pickVariant: "Izaberite varijantu", mugNote: "Sve izabrane fotografije štampaju se na jednu šolju.", calCrop: "Ukoliko fotografija nije istog oblika kao odabrani kalendar, deo fotografije može biti isečen.", qOk: "Dobra rezolucija za {f} cm", qLow: "Niža rezolucija za {f} cm — štampa može biti manje oštra", homeTitle: "Izaberite svoj proizvod", cardFoto: "Fotografije", cardFotoSub: "Sačuvaj svoje omiljene uspomene", cardCal: "Kalendari", cardCalSub: "Tvoje uspomene tokom cele godine", back: "Nazad", step1Cal: "Izaberite fotografije za kalendar", step2Cal: "Izaberite format kalendara", calNote: "Jedna fotografija je jedan kalendar. Broj komada birate uz svaku fotografiju.", upProgress: "Šaljemo fotografije:", upWarn: "Molimo vas, ne zatvarajte aplikaciju dok se otpremanje ne završi.", upTitle: "Otpremanje fotografija je u toku", upOf: "od", upSendingOrder: "Šaljemo porudžbinu…", prepTitle: "Učitavanje fotografija je u toku", photoLimit: "Dozvoljeno je uploadovati do 300 fotografija odjednom.", limitCut: "Izabrano je {a} fotografija, a dodato {b} — dozvoljeno je do 300 različitih fotografija po porudžbini (broj kopija nije ograničen).", limitFull: "Već ste dodali 300 fotografija, koliko je najviše dozvoljeno po porudžbini.", limitAdd: "U korpi već ima {c} fotografija — sa ovim proizvodom bilo bi {n}, a dozvoljeno je do 300 po porudžbini. Naručite ovaj proizvod posebno ili uklonite deo fotografija.", limitCart: "Porudžbina ima {n} različitih fotografija, a dozvoljeno je do 300. Uklonite deo ili ih pošaljite u dve porudžbine.", sendTitle: "Slanje fotografija", sendWarn: "Molimo vas, ne zatvarajte aplikaciju dok se fotografije šalju.", sendDone: "Fotografije su uspešno poslate ({n}).", ok: "U redu", summaryTitle: "Pregled porudžbine", pickedOk: "Fotografije su učitane ({n}). Možete nastaviti.", sentOk: "Sve fotografije su uspešno otpremljene ({n}).", sending: "Slanje u toku…", uploadingTitle: "Šaljemo fotografije", uploadingHint: "Ne zatvarajte stranicu dok se slanje ne završi.", uploadFailTitle: "Slanje nije uspelo", uploadFailBody: "Fotografije nisu sačuvane. Pokušajte ponovo ili nas pozovite — porudžbinu primamo i telefonom.", retry: "Pokušaj ponovo", callUs: "Pozovite nas", promoTitle: "Za porudžbine od 100 ili više fotografija|važe snižene cene:", bulkBadge: "Akcijska cena za 100+ fotografija je primenjena", ticker: "AKCIJA • Poruči 100+ fotografija i ostvari popust •",
+    srcDevice: "Računar ili telefon", close: "Zatvori", pickSource: "Odakle dodajete fotografije?", leadTime: "Rok izrade je 1 dan", leadTimeMug: "Rok izrade je 2 dana", cardMug: "Šolje", cardMugSub: "Šolja sa vašim fotografijama i tekstom.", step1Mug: "Odaberite motiv za svoju šolju", step2Mug: "Izaberite model šolje", mugText: "Tekst ili posveta koju želite na šolji (opciono)", mugTextPh: "npr. Za najbolju mamu", mugQty: "Količina", mugFrame: "Izaberite oblik fotografije na šolji", mugModeQ: "Šta želite na šolji?", mugModePhoto: "Fotografije na šolji", mugModeText: "Samo tekst", mugTextFree: "Tekst ili posveta koju želite na šolji (opciono, besplatno)", mugTextReq: "Tekst ili posveta koju želite na šolji", pickVariant: "Izaberite varijantu", mugNote: "Sve izabrane fotografije štampaju se na jednu šolju.", calCrop: "Ukoliko fotografija nije istog oblika kao odabrani kalendar, deo fotografije može biti isečen.", qOk: "Dobra rezolucija za {f} cm", qLow: "Niža rezolucija za {f} cm — štampa može biti manje oštra", homeTitle: "Izaberite svoj proizvod", cardFoto: "Fotografije", cardFotoSub: "Sačuvaj svoje omiljene uspomene", cardCal: "Kalendari", cardCalSub: "Tvoje uspomene tokom cele godine", back: "Nazad", step1Cal: "Izaberite fotografije za kalendar", step2Cal: "Izaberite format kalendara", calNote: "Jedna fotografija je jedan kalendar. Broj komada birate uz svaku fotografiju.", upProgress: "Šaljemo fotografije:", upWarn: "Molimo vas, ne zatvarajte aplikaciju dok se otpremanje ne završi.", upTitle: "Otpremanje fotografija je u toku", upOf: "od", upSendingOrder: "Šaljemo porudžbinu…", prepTitle: "Učitavanje fotografija je u toku", photoLimit: "U jednoj porudžbini možete poslati do 300 fotografija.", limitCut: "Izabrano je {a} fotografija, a dodato {b} — za štampu je dozvoljeno do 300 različitih fotografija po porudžbini (broj kopija nije ograničen).", limitFull: "Već ste dodali 300 fotografija za štampu, koliko je najviše dozvoljeno po porudžbini.", limitCutAll: "Izabrano je {a} fotografija, a dodato {b} — porudžbina može imati najviše 1000 fotografija.", limitFullAll: "Dostignut je najveći broj fotografija (1000) za ovaj proizvod.", limitAdd: "U korpi već ima {c} fotografija za štampu — sa ovim proizvodom bilo bi {n}, a za štampu je dozvoljeno do 300. Naručite ovaj proizvod posebno ili uklonite deo fotografija.", limitAddAll: "Sa ovim proizvodom porudžbina bi imala {n} fotografija, a dozvoljeno je najviše 1000. Naručite ovaj proizvod posebno ili uklonite deo fotografija.", limitCart: "Porudžbina ima {n} različitih fotografija za štampu, a dozvoljeno je do 300. Uklonite deo ili ih pošaljite u dve porudžbine.", limitCartAll: "Porudžbina ima ukupno {n} fotografija, a dozvoljeno je najviše 1000. Uklonite deo ili pošaljite u dve porudžbine.", addMorePhotos: "Dodaj još fotografija", addedCount: "Dodato fotografija: {n}", addedCountPrint: "Dodato fotografija: {n} / 300", addMoreHint: "Dodirnite „Dodaj još fotografija“ da dodate sledeću grupu slika. Sve slike ostaju u istoj porudžbini.", groupsNote: "Ako telefon dozvoljava izbor najviše 100 slika odjednom, dodajte ih u grupama: izaberite 100, pa još 100, pa još 100. Sve slike ostaju u istoj porudžbini.", morePhotos: "… i još {n} fotografija", sendTitle: "Slanje fotografija", sendWarn: "Molimo vas, ne zatvarajte aplikaciju dok se fotografije šalju.", sendDone: "Fotografije su uspešno poslate ({n}).", ok: "U redu", summaryTitle: "Pregled porudžbine", pickedOk: "Fotografije su učitane ({n}). Možete nastaviti.", sentOk: "Sve fotografije su uspešno otpremljene ({n}).", sending: "Slanje u toku…", uploadingTitle: "Šaljemo fotografije", uploadingHint: "Ne zatvarajte stranicu dok se slanje ne završi.", uploadFailTitle: "Slanje nije uspelo", uploadFailBody: "Fotografije nisu sačuvane. Pokušajte ponovo ili nas pozovite — porudžbinu primamo i telefonom.", retry: "Pokušaj ponovo", callUs: "Pozovite nas", promoTitle: "Za porudžbine od 100 ili više fotografija|važe snižene cene:", bulkBadge: "Akcijska cena za 100+ fotografija je primenjena", ticker: "AKCIJA • Poruči 100+ fotografija i ostvari popust •",
     socialHelp: "Otvorite naš profil, sačuvajte željene fotografije na svoj telefon ili računar, a zatim ih dodajte preko opcije „Računar ili telefon“.",
     socialOpenIg: "Otvori Instagram", socialOpenFb: "Otvori Facebook",
     pickupNote: "Za Novi Sad i okolinu do 40 km — porudžbinu možete preuzeti lično.",
@@ -884,7 +911,7 @@ const STR = {
     fName: "Full name", phName: "Maria Petrovic", fPhone: "Phone",
     fAddress: "Delivery address", phAddress: "Street and number, city, postal code",
     fNote: "Note", phNote: "",
-    srcDevice: "Computer or phone", close: "Close", pickSource: "Where are the photos from?", leadTime: "Ready in 1 day", leadTimeMug: "Ready in 2 days", cardMug: "Mugs", cardMugSub: "A mug with your photos and text.", step1Mug: "Choose a design for your mug", step2Mug: "Choose a mug model", mugText: "Text or dedication for the mug (optional)", mugTextPh: "e.g. For the best mum", mugQty: "Quantity", mugFrame: "Choose the photo shape on the mug", mugModeQ: "What would you like on the mug?", mugModePhoto: "Photos on the mug", mugModeText: "Text only", mugTextFree: "Text or dedication for the mug (optional, free)", mugTextReq: "Text or dedication for the mug", pickVariant: "Choose a variant", mugNote: "All chosen photos are printed on one mug.", calCrop: "If the photo is not the same shape as the chosen calendar, part of it may be cropped.", qOk: "Good resolution for {f} cm", qLow: "Lower resolution for {f} cm — the print may be less sharp", homeTitle: "What would you like to order?", cardFoto: "Photos", cardFotoSub: "Photo prints in six formats, from 9 × 13 to 30 × 40 cm.", cardCal: "Calendars", cardCalSub: "A wall calendar with your photo, in three formats.", back: "Back", step1Cal: "Choose photos for your calendar", step2Cal: "Choose a calendar format", calNote: "One photo makes one calendar. Choose the number of copies next to each photo.", upProgress: "Uploading photos:", upWarn: "Please do not close the app until the upload has finished.", upTitle: "Uploading your photos", upOf: "of", upSendingOrder: "Sending your order…", prepTitle: "Loading your photos", photoLimit: "You can upload up to 300 photos at once.", limitCut: "{a} photos were selected and {b} added — an order can have up to 300 different photos (copies are not limited).", limitFull: "You have already added 300 photos, the most allowed per order.", limitAdd: "Your cart already has {c} photos — with this product it would be {n}, and the limit is 300 per order. Order this product separately or remove some photos.", limitCart: "This order has {n} different photos and the limit is 300. Remove some or send them as two orders.", sendTitle: "Sending photos", sendWarn: "Please do not close the app while the photos are being sent.", sendDone: "Photos sent successfully ({n}).", ok: "OK", summaryTitle: "Order summary", pickedOk: "Photos loaded ({n}). You can continue.", sentOk: "All photos were uploaded successfully ({n}).", sending: "Sending…", uploadingTitle: "Uploading photos", uploadingHint: "Please keep this page open until the upload finishes.", uploadFailTitle: "Upload failed", uploadFailBody: "Your photos were not saved. Please try again or call us — we take orders by phone too.", retry: "Try again", callUs: "Call us", promoTitle: "Orders of 100 photos or more|get reduced prices:", bulkBadge: "Bulk price for 100+ photos applied", ticker: "SALE • Order 100+ photos and get a discount •",
+    srcDevice: "Computer or phone", close: "Close", pickSource: "Where are the photos from?", leadTime: "Ready in 1 day", leadTimeMug: "Ready in 2 days", cardMug: "Mugs", cardMugSub: "A mug with your photos and text.", step1Mug: "Choose a design for your mug", step2Mug: "Choose a mug model", mugText: "Text or dedication for the mug (optional)", mugTextPh: "e.g. For the best mum", mugQty: "Quantity", mugFrame: "Choose the photo shape on the mug", mugModeQ: "What would you like on the mug?", mugModePhoto: "Photos on the mug", mugModeText: "Text only", mugTextFree: "Text or dedication for the mug (optional, free)", mugTextReq: "Text or dedication for the mug", pickVariant: "Choose a variant", mugNote: "All chosen photos are printed on one mug.", calCrop: "If the photo is not the same shape as the chosen calendar, part of it may be cropped.", qOk: "Good resolution for {f} cm", qLow: "Lower resolution for {f} cm — the print may be less sharp", homeTitle: "What would you like to order?", cardFoto: "Photos", cardFotoSub: "Photo prints in six formats, from 9 × 13 to 30 × 40 cm.", cardCal: "Calendars", cardCalSub: "A wall calendar with your photo, in three formats.", back: "Back", step1Cal: "Choose photos for your calendar", step2Cal: "Choose a calendar format", calNote: "One photo makes one calendar. Choose the number of copies next to each photo.", upProgress: "Uploading photos:", upWarn: "Please do not close the app until the upload has finished.", upTitle: "Uploading your photos", upOf: "of", upSendingOrder: "Sending your order…", prepTitle: "Loading your photos", photoLimit: "You can send up to 300 photos in one order.", limitCut: "{a} photos were selected and {b} added — prints are limited to 300 different photos per order (copies are not limited).", limitFull: "You have already added 300 photos for prints, the most allowed per order.", limitCutAll: "{a} photos were selected and {b} added — an order can have at most 1000 photos.", limitFullAll: "The most photos (1000) for this product have been added.", limitAdd: "Your cart already has {c} photos for prints — with this product it would be {n}, and prints are limited to 300. Order this product separately or remove some photos.", limitAddAll: "With this product the order would have {n} photos, and the limit is 1000. Order this product separately or remove some photos.", limitCart: "This order has {n} different photos for prints and the limit is 300. Remove some or send them as two orders.", limitCartAll: "This order has {n} photos in total and the limit is 1000. Remove some or send them as two orders.", addMorePhotos: "Add more photos", addedCount: "Photos added: {n}", addedCountPrint: "Photos added: {n} / 300", addMoreHint: "Tap “Add more photos” to add the next group of photos. All photos stay in the same order.", groupsNote: "If your phone lets you pick only 100 photos at a time, add them in groups: pick 100, then 100 more, then 100 more. All photos stay in the same order.", morePhotos: "… and {n} more photos", sendTitle: "Sending photos", sendWarn: "Please do not close the app while the photos are being sent.", sendDone: "Photos sent successfully ({n}).", ok: "OK", summaryTitle: "Order summary", pickedOk: "Photos loaded ({n}). You can continue.", sentOk: "All photos were uploaded successfully ({n}).", sending: "Sending…", uploadingTitle: "Uploading photos", uploadingHint: "Please keep this page open until the upload finishes.", uploadFailTitle: "Upload failed", uploadFailBody: "Your photos were not saved. Please try again or call us — we take orders by phone too.", retry: "Try again", callUs: "Call us", promoTitle: "Orders of 100 photos or more|get reduced prices:", bulkBadge: "Bulk price for 100+ photos applied", ticker: "SALE • Order 100+ photos and get a discount •",
     socialHelp: "Open our profile, save the photos you want to your phone or computer, then add them with the “Computer or phone” option.",
     socialOpenIg: "Open Instagram", socialOpenFb: "Open Facebook",
     pickupNote: "For Novi Sad and up to 40 km around — you can collect your order in person.",
@@ -1188,12 +1215,16 @@ class Component extends DCLogic {
     e.target.value = "";
     if (!picked.length) return;
 
-    /* At most MAX_PHOTOS different photos; extra ones from this pick are left out. */
-    const room = Math.max(0, MAX_PHOTOS - this.state.photos.length);
+    /* Prints: at most 300 photos; any other product: at most 1000 (whole-order
+       limit). Extra ones from this pick are left out, with a message. */
+    const print = isPrint(this.state.product);
+    const cap = print ? MAX_PRINT_PHOTOS : MAX_ORDER_PHOTOS;
+    const room = Math.max(0, cap - this.state.photos.length);
     const files = picked.slice(0, room);
     const t0 = STR[this.state.lang] || STR.sr;
     const limitMsg = picked.length > room
-      ? (room ? t0.limitCut.replace("{a}", picked.length).replace("{b}", room) : t0.limitFull)
+      ? (room ? (print ? t0.limitCut : t0.limitCutAll).replace("{a}", picked.length).replace("{b}", room)
+              : (print ? t0.limitFull : t0.limitFullAll))
       : "";
     if (!files.length) { this.setState({ uploadError: limitMsg }); return; }
 
@@ -1413,14 +1444,22 @@ class Component extends DCLogic {
     const multi = items.length > 1;
     const id = "SQ-" + String(Math.floor(1000 + Math.random() * 9000));
 
+    /* itemLines: full list (email). noteLines: the same, but at most 50 photo
+       names per product, so a 300+ photo order keeps the note short; the admin
+       and the ZIP take the photos from storage, not from this text. */
+    const NOTE_NAMES = 50;
     const itemLines = [];
+    const noteLines = [];
     items.forEach((i, n) => {
       const pr = priced[n];
       const mugSel = i.product === "solja";
-      itemLines.push((n + 1) + ". " + i.title + " — " + pr.copies + " kom × " + this.dinars(pr.unit) + " = " + this.dinars(pr.line) + (pr.bulk ? " (akcijska cena od " + BULK_FROM + " kom)" : ""));
-      if (mugSel && i.mugMode === "tekst") itemLines.push("   Bez fotografije — samo tekst");
-      if (mugSel) itemLines.push("   Tekst na šolji: " + (i.mugText || "—"));
-      (i.photos || []).forEach(p => itemLines.push(mugSel ? "   · " + p.name : "   · " + p.name + " — " + p.qty + " kom"));
+      const head = [(n + 1) + ". " + i.title + " — " + pr.copies + " kom × " + this.dinars(pr.unit) + " = " + this.dinars(pr.line) + (pr.bulk ? " (akcijska cena od " + BULK_FROM + " kom)" : "")];
+      if (mugSel && i.mugMode === "tekst") head.push("   Bez fotografije — samo tekst");
+      if (mugSel) head.push("   Tekst na šolji: " + (i.mugText || "—"));
+      const names = (i.photos || []).map(p => mugSel ? "   · " + p.name : "   · " + p.name + " — " + p.qty + " kom");
+      itemLines.push(...head, ...names);
+      noteLines.push(...head, ...names.slice(0, NOTE_NAMES));
+      if (names.length > NOTE_NAMES) noteLines.push("   " + STR.sr.morePhotos.replace("{n}", names.length - NOTE_NAMES));
     });
 
     const lines = [
@@ -1490,7 +1529,7 @@ class Component extends DCLogic {
       address: needsAddress ? s.address.trim() : "",
       /* customer's note, then the readable product list, then the same list
          as data for the admin ([SS]); the admin shows only the first part */
-      note: [s.note.trim(), "[Proizvodi]\n" + itemLines.join("\n") + "\n[SS]" + JSON.stringify(orderItems)].filter(Boolean).join("\n\n"),
+      note: [s.note.trim(), "[Proizvodi]\n" + noteLines.join("\n") + "\n[SS]" + JSON.stringify(orderItems)].filter(Boolean).join("\n\n"),
       photo_format: format.length > 240 ? format.slice(0, 237) + "…" : format,
       photo_quantity: copies,
       total_price: total,
@@ -1515,8 +1554,10 @@ class Component extends DCLogic {
     const priced = this.priceItems(items);
     const missing = items.some(i => this.isMissing(i));
     const detailsOk = !!s.name.trim() && !!s.phone.trim() && (!needsAddress || !!s.address.trim());
-    const photoTotal = items.reduce((a, i) => a + (i.photos || []).length, 0);
-    const overLimit = photoTotal > MAX_PHOTOS;
+    const counts = photoCounts(items);
+    const overPrint = counts.print > MAX_PRINT_PHOTOS;
+    const overTotal = counts.total > MAX_ORDER_PHOTOS;
+    const overLimit = overPrint || overTotal;
     const ok = items.length > 0 && !missing && !overLimit && detailsOk && !s.uploading;
     const photoCount = n => n + " " + (n === 1 ? t.photoWord1 : t.photosWord);
     return {
@@ -1580,7 +1621,7 @@ class Component extends DCLogic {
       })),
       cartCountLabel: items.length + " " + (items.length === 1 ? t.item1 : t.items),
       cartLeadTime: items.some(i => i.product === "solja") ? t.leadTimeMug : t.leadTime,
-      cartHint: missing ? t.hintMissing : overLimit ? t.limitCart.replace("{n}", photoTotal) : !detailsOk ? t.hintCart : t.payNote,
+      cartHint: missing ? t.hintMissing : overPrint ? t.limitCart.replace("{n}", counts.print) : overTotal ? t.limitCartAll.replace("{n}", counts.total) : !detailsOk ? t.hintCart : t.payNote,
       cartCannotSubmit: !ok,
       cartSubmitStyle: [
         "border:0;border-radius:999px;padding:17px 24px;font-family:var(--font-body);font-size:17px;font-weight:700;width:100%",
@@ -1612,7 +1653,11 @@ class Component extends DCLogic {
     const textMode = mugSel && s.mugMode === "tekst";
     const hasContent = mugSel && !s.mugMode ? false : textMode ? !!s.mugText.trim() : s.photos.length > 0;
     const editorPhotos = textMode ? 0 : s.photos.length;
-    const cartPhotos = s.cart.reduce((a, i) => a + (i.photos || []).length, 0);
+    const editorPrint = isPrint(s.product) ? editorPhotos : 0;
+    const cartCounts = photoCounts(s.cart);
+    const addPrintOver = cartCounts.print + editorPrint > MAX_PRINT_PHOTOS;
+    const addTotalOver = cartCounts.total + editorPhotos > MAX_ORDER_PHOTOS;
+    const addOver = addPrintOver || addTotalOver;
     const canAdd = !s.uploading && !s.converting && hasContent && (!mugSel || !mug.variants || !!mugVar);
 
     return {
@@ -1648,15 +1693,15 @@ class Component extends DCLogic {
       hasToast: !!s.toast,
       canAdd: canAdd,
       cantAdd: !canAdd,
-      cantAddCart: !canAdd || cartPhotos + editorPhotos > MAX_PHOTOS,
+      cantAddCart: !canAdd || addOver,
       addCartStyle: [
         "border:0;border-radius:999px;padding:17px 24px;font-family:var(--font-body);font-size:17px;font-weight:700;width:100%",
-        canAdd && cartPhotos + editorPhotos <= MAX_PHOTOS
+        canAdd && !addOver
           ? "background:#48D1CC;color:#08454a;cursor:pointer;box-shadow:0 8px 22px rgba(72,209,204,.4)"
           : "background:#dbeaea;color:#8ba3a6;cursor:not-allowed"
       ].join(";"),
       addToCart: () => {
-        if (!canAdd || cartPhotos + editorPhotos > MAX_PHOTOS) return;
+        if (!canAdd || addOver) return;
         const item = this.makeItem();
         this.updateCart(c => c.concat([item]));
         this.setState(Object.assign(this.clearEditor(), { view: "cart" }));
@@ -1673,7 +1718,8 @@ class Component extends DCLogic {
         canAdd ? "background:#fff;color:#0a6b6b;cursor:pointer" : "background:#fff;border-color:#d6e8e8;color:#8ba3a6;cursor:not-allowed"
       ].join(";"),
       editorHint: !canAdd ? t.hintEditorMore
-        : cartPhotos + editorPhotos > MAX_PHOTOS ? t.limitAdd.replace("{c}", cartPhotos).replace("{n}", cartPhotos + editorPhotos)
+        : addPrintOver ? t.limitAdd.replace("{c}", cartCounts.print).replace("{n}", cartCounts.print + editorPrint)
+        : addTotalOver ? t.limitAddAll.replace("{n}", cartCounts.total + editorPhotos)
         : t.hintEditor,
       isCal: cal,
       calNoteA: t.calNote.split(". ")[0] + ".",
@@ -1779,6 +1825,9 @@ class Component extends DCLogic {
          Everywhere else HEIC stays accepted and converts as before. */
       photoAccept: this.isIOS() ? "image/*" : "image/*,.jpg,.jpeg,.png,.heic,.heif,.HEIC,.HEIF",
       hasPhotos: s.photos.length > 0,
+      isPrintProduct: isPrint(s.product),
+      addedCountLabel: (isPrint(s.product) ? t.addedCountPrint : t.addedCount).replace("{n}", s.photos.length),
+      canAddMorePhotos: !s.converting && s.photos.length < (isPrint(s.product) ? MAX_PRINT_PHOTOS : MAX_ORDER_PHOTOS),
       photos: s.photos.map(p => {
         const q = cal ? this.quality(p, fmt, t) : null;
         return {
